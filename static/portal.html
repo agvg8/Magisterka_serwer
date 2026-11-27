@@ -172,6 +172,7 @@
       <button class="nav-item" data-route="przeglad">Przegląd zbiorczy</button>
       <button class="nav-item" data-route="pacjenci">Pacjenci</button>
       <button class="nav-item" data-route="alerty">Alerty <span id="alert-badge"></span></button>
+      <button class="nav-item" data-route="ustawienia">Ustawienia</button>
     </nav>
     <main class="content" id="content"></main>
   </div>
@@ -280,6 +281,7 @@ function route() {
   content.innerHTML = '<div class="empty">Ładowanie…</div>';
   const run = name === "pacjenci" ? renderPatients
     : name === "alerty" ? renderAlerts
+    : name === "ustawienia" ? renderSettings
     : name === "pacjent" && arg ? () => renderPatient(decodeURIComponent(arg))
     : renderOverview;
   Promise.resolve(run()).catch(err => { content.innerHTML = '<div class="card empty">' + esc(err.message) + "</div>"; });
@@ -480,19 +482,28 @@ async function renderAlerts() {
 
 // ================= SZCZEGÓŁY PACJENTA =================
 let patientDays = 30;
+// Kafel: [etykieta, pole, sufiks, (opcjonalnie) pole średniego czasu rozmowy]
+// Wartość główna = typowa wartość z 7 dni (na dobę), strzałka = zmiana względem WŁASNEJ normy pacjenta,
+// "dziś" = od północy (czas lokalny). Wszystko przeliczane przez serwer co godzinę.
 const TILES = [
-  ["Aktywność telefonu", "phone_activity", "%"], ["Czas korzystania z telefonu", "screen_time_minutes", " min"],
-  ["Blokowanie/odblokowanie telefonu", "unlocks", ""], ["Używanie aplikacji", "app_usage", "%"],
+  ["Aktywność telefonu", "phone_activity", "%"], ["Czas korzystania z telefonu", "screen_time_minutes", " min/dobę"],
+  ["Odblokowania telefonu", "unlocks", " /dobę"], ["Używanie aplikacji", "app_usage", "%"],
   ["Aktywność ruchowa", "movement", "%"], ["Mobilność (GPS)", "mobility", "%"],
-  ["Aktywność w pomieszczeniu", "room_activity", "%"], ["Połączenia telefoniczne", "calls", ""], ["SMS", "sms", ""],
-  ["Czas: aplikacje społeczne", "category_social_minutes", " min"], ["Czas: produktywność", "category_productivity_minutes", " min"],
-  ["Czas: inne aplikacje", "category_other_minutes", " min"], ["Łączny czas rozmów", "call_duration_minutes", " min"],
+  ["Aktywność w pomieszczeniu", "room_activity", "%"],
+  ["Rozmowy przychodzące", "calls_in", " /dobę", "calls_in_avg_minutes"], ["Rozmowy wychodzące", "calls_out", " /dobę", "calls_out_avg_minutes"],
+  ["Nieodebrane", "calls_missed", " /dobę"], ["Odrzucone", "calls_rejected", " /dobę"], ["SMS wysłane", "sms", " /dobę"],
+  ["Czas: społeczności", "category_social_minutes", " min/dobę"], ["Czas: zakupy", "category_shopping_minutes", " min/dobę"],
+  ["Czas: system", "category_system_minutes", " min/dobę"], ["Czas: produktywność", "category_productivity_minutes", " min/dobę"],
+  ["Czas: inne aplikacje", "category_other_minutes", " min/dobę"],
 ];
-function tile(label, avg, pct, suffix) {
-  const trend = pct === null || pct === undefined ? "brak porównania"
-    : pct > 0.5 ? "▲ +" + num(pct) + "%" : pct < -0.5 ? "▼ " + num(pct) + "%" : "— bez zmian";
+function tile(label, avg, pct, suffix, today, extra) {
+  const trend = pct === null || pct === undefined ? "brak porównania (zbiera się norma)"
+    : pct > 0.5 ? "▲ +" + num(pct) + "% vs norma" : pct < -0.5 ? "▼ " + num(pct) + "% vs norma" : "— bez zmian vs norma";
+  const unit = suffix.replace(/ ?\/dobę$/, "").trim();
+  const sub = [extra, today === null || today === undefined ? null : "dziś: " + num(today) + (unit ? " " + esc(unit.replace("min/dobę", "min")) : "")].filter(Boolean).join(" · ");
   return `<div class="tile"><div class="t-lbl">${esc(label)}</div>
     <div class="t-val">${avg === null || avg === undefined ? '<small>brak danych</small>' : num(avg) + "<small>" + esc(suffix) + "</small>"}</div>
+    ${sub ? `<div class="t-trend">${sub}</div>` : ""}
     <div class="t-trend">${trend}</div></div>`;
 }
 
@@ -520,8 +531,9 @@ async function renderPatient(id) {
         <button class="btn secondary small" id="a-clear">Podjęto działania</button></div>` : ""}
     ${ch && ch.disappeared ? `<div class="banner warn"><div><b>Brak kontaktu z pacjentem</b>Ostatnia synchronizacja: ${hoursText(ch.hours_since_last_sync)}.</div></div>` : ""}
 
-    <div class="section-title"><h2>Ostatnie 24 godziny</h2><span class="muted">średnie i zmiana względem poprzedniego pomiaru${d.stats_computed_at ? " · liczone " + fmtDateTime(d.stats_computed_at) : ""}</span></div>
-    <div class="grid tiles">${TILES.map(([l, k, s]) => tile(l, d[k + "_avg"], d[k + "_pct"], s)).join("")}</div>
+    <div class="section-title"><h2>Zachowanie pacjenta</h2><span class="muted">typowa wartość z 7 dni (na dobę) i zmiana % (metoda: ${({own_norm:'własna norma pacjenta',day_vs_mean:'odchylenie od średniej dziennej',custom:'własny model'})[d.trend_method] || d.trend_method} — zmienisz w Ustawieniach); „dziś” = od północy${d.stats_computed_at ? " · liczone " + fmtDateTime(d.stats_computed_at) : ""}</span></div>
+    <div class="grid tiles">${TILES.map(([l, k, s, dk]) => tile(l, d[k + "_avg"], d[k + "_pct"], s, d[k + "_today"],
+      dk && d[dk + "_avg"] != null ? "śr. czas rozmowy " + num(d[dk + "_avg"]) + " min" + (d[dk + "_pct"] == null ? "" : " (" + (d[dk + "_pct"] >= 0 ? "+" : "") + num(d[dk + "_pct"], 0) + "%)") : null)).join("")}</div>
 
     <div class="section-title"><h2>Kwestionariusze i ocena</h2></div>
     <div class="grid three">
@@ -702,6 +714,34 @@ function startPolling() {
   pollOnce(); pollTimer = setInterval(pollOnce, 30000);
 }
 function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; seen.clear(); }
+
+// ================= USTAWIENIA KONTA =================
+async function renderSettings() {
+  const st = await api("/settings");
+  const opts = st.methods.map(m => `<option value="${esc(m.id)}"${m.id === st.trend_method ? " selected" : ""}>${esc(m.name)}</option>`).join("");
+  $("#content").innerHTML = `<div class="page-head"><div><h1>Ustawienia konta</h1>
+    <div class="sub">Jak liczyć zmianę % (strzałkę) na kafelkach zachowania pacjentów.</div></div></div>
+    <div class="card" style="max-width:640px"><label class="field">Metoda<select id="s-method" class="input">${opts}</select></label>
+    <div id="s-desc" class="muted" style="margin:-6px 0 14px"></div><div id="s-params"></div>
+    <button class="btn" id="s-save">Zapisz</button></div>`;
+  const draw = () => {
+    const m = st.methods.find(x => x.id === $("#s-method").value);
+    $("#s-desc").textContent = m.description + (m.available === false ? " (jeszcze nie zaimplementowany)" : "");
+    const cur = m.id === st.trend_method ? st.trend_params : {};
+    $("#s-params").innerHTML = Object.entries(m.params).map(([k, s]) => {
+      const v = cur[k] !== undefined ? cur[k] : s.default;
+      const ctl = s.options ? `<select class="input" data-p="${k}">${s.options.map(o => `<option${o === v ? " selected" : ""}>${o}</option>`).join("")}</select>`
+        : `<input class="input" type="number" data-p="${k}" min="${s.min}" max="${s.max}" value="${v}">`;
+      return `<label class="field">${esc(s.label || k)}${ctl}</label>`;
+    }).join("");
+  };
+  $("#s-method").onchange = draw; draw();
+  $("#s-save").onclick = async () => {
+    const params = {}; document.querySelectorAll("#s-params [data-p]").forEach(e => params[e.dataset.p] = e.value);
+    try { await api("/settings", "PUT", { trend_method: $("#s-method").value, trend_params: params }); toast("Zapisano."); }
+    catch (e) { toast(e.message); }
+  };
+}
 
 // ================= start =================
 (async function init() {

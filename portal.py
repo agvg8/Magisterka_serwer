@@ -317,11 +317,25 @@ def setup(app, ns: dict):
             "phq9_by_patient": phq_by_patient, "patients": len(rows),
         }
 
+    # ------------------------------------------------------------------ ustawienia konta (Faza 15)
+    get_settings = ns["get_specialist_settings"]
+    describe_methods = ns["trend_methods"].describe
+    SettingsReq = ns["SpecialistSettingsRequest"]
+    put_settings = ns["write_specialist_settings"]
+
+    @router.get("/settings")
+    def settings_read(sess: dict = Depends(session_ready)):
+        return {**get_settings(sess["specialist_id"]), "methods": describe_methods()}
+
+    @router.put("/settings")
+    def settings_write(req: SettingsReq, sess: dict = Depends(session_ready)):
+        return put_settings(sess["specialist_id"], req)
+
     # ------------------------------------------------------------------ pacjent
     @router.get("/patients/{patient_id}")
     def patient_detail(patient_id: str, sess: dict = Depends(session_ready)):
         own_patient(sess, patient_id)
-        data = get_latest_data(patient_id)
+        data = get_latest_data(patient_id, sess["specialist_id"])
         conn = get_db()
         p = conn.execute(
             "SELECT status, flag, caregiver_slots FROM patients WHERE id = ?", (patient_id,)

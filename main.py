@@ -33,6 +33,7 @@ from fastapi import Response
 import auth
 import push
 import research_export
+import trend_methods
 from pydantic import BaseModel, Field
 
 # Ścieżkę do pliku bazy można nadpisać zmienną środowiskową DEPRESS_SENSE_DB_PATH —
@@ -227,6 +228,14 @@ def init_db():
             -- przy pierwszym logowaniu apka Specjalisty MUSI wymusić zmianę hasła, zanim
             -- pozwoli przejść dalej (patrz /specialists/login i /specialists/change-password).
             must_change_password INTEGER NOT NULL DEFAULT 1
+        );
+
+        -- Faza 15: ustawienia konta specjalisty (metoda liczenia % zmiany na kafelkach)
+        CREATE TABLE IF NOT EXISTS specialist_settings (
+            specialist_id TEXT PRIMARY KEY,
+            trend_method TEXT NOT NULL DEFAULT 'own_norm',
+            trend_params TEXT,
+            updated_at TEXT
         );
 
         CREATE TABLE IF NOT EXISTS caregivers (
@@ -436,7 +445,24 @@ def _migrate_existing_columns():
             ("category_productivity_minutes", "REAL DEFAULT 0"),
             ("category_other_minutes", "REAL DEFAULT 0"),
             ("call_duration_minutes", "REAL DEFAULT 0"),
+            # Faza 13: długość okna pomiarowego (s), SMS-y odebrane osobno od wysłanych oraz
+            # jakość/diagnostyka zbierania (JSON: co było dostępne na telefonie w tym oknie).
+            ("window_seconds", "REAL"),
+            ("sms_received", "REAL"),
+            ("diag", "TEXT"),
+            # Faza 14: rozmowy wg typu, 5 kategorii aplikacji, wariant apki (z/bez pomiaru ruchu)
+            ("calls_in", "REAL"),
+            ("calls_in_minutes", "REAL"),
+            ("calls_out", "REAL"),
+            ("calls_out_minutes", "REAL"),
+            ("calls_missed", "REAL"),
+            ("calls_rejected", "REAL"),
+            ("category_shopping_minutes", "REAL"),
+            ("category_system_minutes", "REAL"),
+            ("app_variant", "TEXT"),
         ],
+        # Faza 14: wersja skali ankiety (1 = stara skala 0-10 z błędem zaokrągleń, 2 = przyciski 1-10)
+        "self_assessments": [("scale_version", "INTEGER NOT NULL DEFAULT 1")],
         "patient_stats_snapshots": [
             ("screen_time_minutes_avg", "REAL"),
             ("screen_time_minutes_pct", "REAL"),
@@ -450,6 +476,7 @@ def _migrate_existing_columns():
             ("category_other_minutes_pct", "REAL"),
             ("call_duration_minutes_avg", "REAL"),
             ("call_duration_minutes_pct", "REAL"),
+            ("stats_json", "TEXT"),  # Faza 14: migawka jako JSON
         ],
     }
     for table, columns in migrations.items():
@@ -611,27 +638,50 @@ class RegisterPatientRequest(BaseModel):
 
 
 class BehaviorDataRequest(BaseModel):
-    phone_activity: float = 0
-    app_usage: float = 0
-    movement: float = 0
-    # None = pacjent nie dał (jeszcze) zgody na lokalizację — odróżnione celowo od 0.0
-    # ("zmierzono, stoi w miejscu"). Patrz DataCollector.kt (mobilityPercent) w apce Pacjenta.
-    mobility: Optional[float] = None
-    room_activity: float = 0
-    unlocks: float = 0
-    calls: int = 0
-    sms: int = 0
-    # Realny czas korzystania z telefonu w oknie synchronizacji (minuty), a nie %
-    # jak phone_activity — patrz DataCollector.kt w apce Pacjenta.
-    screen_time_minutes: float = 0
-    # Faza 9: czas (minuty) w kategoriach aplikacji Androida — bez identyfikacji
-    # konkretnej aplikacji, tylko systemowa kategoria (ApplicationInfo.category).
-    category_social_minutes: float = 0
-    category_productivity_minutes: float = 0
-    category_other_minutes: float = 0
-    # Faza 9: wzbogacenie metadanych komunikacyjnych — łączny czas trwania połączeń
-    # w oknie (minuty), wciąż metadana, nie treść rozmowy.
-    call_duration_minutes: float = 0
+    """Jedno okno pomiarowe (ok. 15 min) z telefonu pacjenta.
+
+    Faza 13: KAŻDA metryka może być None = "nie dało się zmierzyć" (brak uprawnienia, brak
+    czujnika, serwis nie działał). None to co innego niż 0 ("zmierzono: nic się nie działo") —
+    wcześniej oba przypadki zapisywały się jako 0 i nie dało się ich odróżnić.
+    Procenty (phone_activity, app_usage, movement, mobility, room_activity) = udział okna 0-100.
+    Minuty i liczniki (screen_time_minutes, category_*, call_duration_minutes, unlocks, calls,
+    sms, sms_received) = wartości ADDYTYWNE dla tego okna — serwer sumuje je w dobie."""
+    phone_activity: Optional[float] = Field(default=None, ge=0, le=100)
+    app_usage: Optional[float] = Field(default=None, ge=0, le=100)
+    movement: Optional[float] = Field(default=None, ge=0, le=100)
+    mobility: Optional[float] = Field(default=None, ge=0, le=100)
+    room_activity: Optional[float] = Field(default=None, ge=0, le=100)
+    unlocks: Optional[float] = Field(default=None, ge=0, le=100000)
+    calls: Optional[int] = Field(default=None, ge=0, le=100000)
+    # sms = SMS WYSŁANE przez pacjenta w oknie; sms_received = odebrane.
+    sms: Optional[int] = Field(default=None, ge=0, le=100000)
+    sms_received: Optional[int] = Field(default=None, ge=0, le=100000)
+    screen_time_minutes: Optional[float] = Field(default=None, ge=0, le=100000)
+    category_social_minutes: Optional[float] = Field(default=None, ge=0, le=100000)
+    category_productivity_minutes: Optional[float] = Field(default=None, ge=0, le=100000)
+    category_other_minutes: Optional[float] = Field(default=None, ge=0, le=100000)
+    call_duration_minutes: Optional[float] = Field(default=None, ge=0, le=100000)
+    # Faza 14: rozmowy wg typu. Czas dotyczy tylko rozmów odebranych/wykonanych (nieodebrane i
+    # odrzucone nie mają czasu). calls = suma wszystkich czterech liczników, call_duration_minutes
+    # = czas przychodzących + wychodzących.
+    calls_in: Optional[int] = Field(default=None, ge=0, le=100000)
+    calls_in_minutes: Optional[float] = Field(default=None, ge=0, le=100000)
+    calls_out: Optional[int] = Field(default=None, ge=0, le=100000)
+    calls_out_minutes: Optional[float] = Field(default=None, ge=0, le=100000)
+    calls_missed: Optional[int] = Field(default=None, ge=0, le=100000)
+    calls_rejected: Optional[int] = Field(default=None, ge=0, le=100000)
+    # Faza 14: 5 kategorii aplikacji (społeczności, zakupy, system, produktywność, inne).
+    category_shopping_minutes: Optional[float] = Field(default=None, ge=0, le=100000)
+    category_system_minutes: Optional[float] = Field(default=None, ge=0, le=100000)
+    # Wariant apki: "motion" (żyroskop + GPS) albo "basic" (bez pomiaru ruchu) — do porównania w badaniu.
+    app_variant: Optional[str] = Field(default=None, max_length=16)
+    # Długość okna w sekundach (potrzebna do ważenia średnich i kontroli jakości).
+    window_seconds: Optional[float] = Field(default=None, ge=0, le=7 * 86400)
+    # Diagnostyka zbierania (krótki JSON, tylko flagi techniczne — bez treści i nazw aplikacji).
+    diag: Optional[str] = Field(default=None, max_length=1000)
+    # Koniec okna wg zegara telefonu (ISO-8601). Używany tylko przy dosyłaniu zaległych okien
+    # po braku sieci; serwer przyjmuje go, jeśli mieści się w przedziale [teraz-7 dni, teraz+5 min].
+    observed_at: Optional[str] = Field(default=None, max_length=40)
 
 
 class SelfAssessmentRequest(BaseModel):
@@ -642,6 +692,8 @@ class SelfAssessmentRequest(BaseModel):
     energy: int = Field(ge=0, le=10)
     sleep_quality: int = Field(ge=0, le=10)
     anhedonia: int = Field(ge=0, le=10)
+    # Faza 14: 2 = nowa skala 1-10 (przyciski). Brak pola = stara apka (skala 0-10 z błędem zaokrągleń).
+    scale: Optional[int] = Field(default=None, ge=1, le=2)
 
 
 class Phq9Request(BaseModel):
@@ -727,6 +779,21 @@ def register_patient(req: RegisterPatientRequest, request: Request):
     return {"status": "ok", "patient_id": req.patient_id}
 
 
+def _observed_or_now(observed_at: Optional[str]) -> str:
+    """Czas zapisu okna: zegar telefonu (gdy sensowny), inaczej czas serwera."""
+    if observed_at:
+        try:
+            t = datetime.fromisoformat(observed_at.replace("Z", "+00:00"))
+            if t.tzinfo is None:
+                t = t.replace(tzinfo=timezone.utc)
+            now = datetime.now(timezone.utc)
+            if now - timedelta(days=7) <= t <= now + timedelta(minutes=5):
+                return t.astimezone(timezone.utc).isoformat(timespec="seconds")
+        except Exception:
+            pass
+    return now_iso()
+
+
 @app.post("/patients/{patient_id}/data")
 def send_behavior_data(patient_id: str, data: BehaviorDataRequest):
     conn = get_db()
@@ -744,13 +811,18 @@ def send_behavior_data(patient_id: str, data: BehaviorDataRequest):
         """INSERT INTO behavior_data
            (patient_id, timestamp, phone_activity, app_usage, movement, mobility, room_activity, unlocks, calls, sms,
             screen_time_minutes, category_social_minutes, category_productivity_minutes, category_other_minutes,
-            call_duration_minutes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            call_duration_minutes, window_seconds, sms_received, diag,
+            calls_in, calls_in_minutes, calls_out, calls_out_minutes, calls_missed, calls_rejected,
+            category_shopping_minutes, category_system_minutes, app_variant)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
-            patient_id, now_iso(), data.phone_activity, data.app_usage,
+            patient_id, _observed_or_now(data.observed_at), data.phone_activity, data.app_usage,
             data.movement, data.mobility, data.room_activity, data.unlocks, data.calls, data.sms,
             data.screen_time_minutes, data.category_social_minutes, data.category_productivity_minutes,
-            data.category_other_minutes, data.call_duration_minutes,
+            data.category_other_minutes, data.call_duration_minutes, data.window_seconds, data.sms_received,
+            data.diag,
+            data.calls_in, data.calls_in_minutes, data.calls_out, data.calls_out_minutes, data.calls_missed,
+            data.calls_rejected, data.category_shopping_minutes, data.category_system_minutes, data.app_variant,
         ),
     )
     conn.execute("UPDATE patients SET last_sync = ? WHERE id = ?", (now_iso(), patient_id))
@@ -857,10 +929,14 @@ def submit_self_assessment(patient_id: str, req: SelfAssessmentRequest):
             403,
             "Pacjent nie został jeszcze przypisany do specjalisty — dane nie są jeszcze zbierane.",
         )
+    scale_version = 2 if req.scale == 2 else 1
+    if scale_version == 2 and min(req.mood, req.energy, req.sleep_quality, req.anhedonia) < 1:
+        conn.close()
+        raise HTTPException(422, "Skala 2 to 1-10: wartość 0 jest niedozwolona.")
     conn.execute(
-        """INSERT INTO self_assessments (patient_id, timestamp, mood, energy, sleep_quality, anhedonia)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        (patient_id, now_iso(), req.mood, req.energy, req.sleep_quality, req.anhedonia),
+        """INSERT INTO self_assessments (patient_id, timestamp, mood, energy, sleep_quality, anhedonia, scale_version)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (patient_id, now_iso(), req.mood, req.energy, req.sleep_quality, req.anhedonia, scale_version),
     )
     conn.commit()
     conn.close()
@@ -1213,7 +1289,7 @@ def get_patient_trends(patient_id: str, days: int = 30):
                   AVG(movement) as movement_avg,
                   AVG(mobility) as mobility_avg,
                   AVG(room_activity) as room_activity_avg,
-                  AVG(screen_time_minutes) as screen_time_minutes_avg,
+                  SUM(screen_time_minutes) as screen_time_minutes_avg,
                   SUM(calls) as calls_sum,
                   SUM(sms) as sms_sum
            FROM behavior_data
@@ -1339,7 +1415,7 @@ def _metric_daily_values(patient_id: str, day_list: list) -> dict:
                   AVG(movement) as movement_avg,
                   AVG(mobility) as mobility_avg,
                   AVG(room_activity) as room_activity_avg,
-                  AVG(screen_time_minutes) as screen_time_minutes_avg,
+                  SUM(screen_time_minutes) as screen_time_minutes_avg,
                   SUM(calls) as calls_sum, SUM(sms) as sms_sum
            FROM behavior_data
            WHERE patient_id = ? AND timestamp >= ?
@@ -1499,75 +1575,148 @@ def list_change_alerts(specialist_id: str):
 STATS_METRICS = [
     "phone_activity", "app_usage", "movement", "room_activity",
     "unlocks", "calls", "sms", "screen_time_minutes",
-    # mobility: GPS może być null (brak zgody) — AVG() w SQL ignoruje NULLe, więc
-    # jeśli pacjent nigdy nie dał zgody, averages["mobility"] wyjdzie po prostu None,
-    # a nie błędne "0.0" (patrz specjalny fallback w get_latest_data niżej).
+    # mobility: GPS może być null (brak zgody) — null to "brak danych", nie zero.
     "mobility",
-    # Faza 9: czas w kategoriach aplikacji (bez identyfikacji konkretnej aplikacji) +
-    # wzbogacone metadane komunikacyjne (czas trwania połączeń). Te cztery metryki
-    # korzystają z tego samego, generycznego mechanizmu średnich/pct co wszystkie
-    # powyższe — nic więcej nie trzeba dopisywać poza tą listą.
     "category_social_minutes", "category_productivity_minutes", "category_other_minutes",
     "call_duration_minutes",
+    # Faza 14
+    "sms_received", "category_shopping_minutes", "category_system_minutes",
+    "calls_in", "calls_in_minutes", "calls_out", "calls_out_minutes", "calls_missed", "calls_rejected",
 ]
+# Metryki pochodne: średni czas jednej rozmowy = suma minut / liczba rozmów (w danym okresie).
+DERIVED_METRICS = {
+    "calls_in_avg_minutes": ("calls_in_minutes", "calls_in"),
+    "calls_out_avg_minutes": ("calls_out_minutes", "calls_out"),
+}
+ALL_TILE_METRICS = STATS_METRICS + list(DERIVED_METRICS)
 SNAPSHOT_MAX_AGE = timedelta(hours=1)
+
+# Faza 14 — jak liczymy kafle (ustalone z użytkowniczką):
+#  * wartość główna `{m}_avg` = TYPOWA wartość z ostatnich 7 dni:
+#      - metryki addytywne (minuty, liczniki) → średnia NA DOBĘ = suma / (czas pokryty pomiarami / 24 h),
+#        więc luki w danych (wyłączony telefon) nie zaniżają wyniku;
+#      - udziały % → średnia ważona długością okna;
+#      - średni czas rozmowy → łączne minuty / łączna liczba rozmów;
+#  * `{m}_today` = wartość od północy czasu lokalnego (podgląd "na żywo", przeliczany co godzinę);
+#  * `{m}_pct` = zmiana wartości głównej względem WŁASNEJ normy pacjenta (ta sama miara z 28 dni
+#    poprzedzających ostatnie 7). Nie porównujemy z "wczoraj", bo jeden dzień zależy od zajęć.
+#    Brak normy (mniej niż 3 doby danych w bazie) → None ("zbiera się wzorzec").
+#  * używamy tylko okien z window_seconds (dane z Fazy 13+); starsze rekordy miały zera za braki.
+ADDITIVE_METRICS = {
+    "unlocks", "calls", "sms", "sms_received", "screen_time_minutes",
+    "category_social_minutes", "category_productivity_minutes", "category_other_minutes",
+    "category_shopping_minutes", "category_system_minutes", "call_duration_minutes",
+    "calls_in", "calls_in_minutes", "calls_out", "calls_out_minutes", "calls_missed", "calls_rejected",
+}
+RECENT_DAYS = 7
+DAILY_SERIES_DAYS = 35
+BASELINE_DAYS = 28
+MIN_RECENT_COVERAGE_H = 6.0
+MIN_BASELINE_COVERAGE_H = 72.0
+
+try:
+    from zoneinfo import ZoneInfo
+    LOCAL_TZ = ZoneInfo(os.environ.get("DEPRESS_SENSE_TZ", "Europe/Warsaw"))
+except Exception:  # brak bazy stref czasowych — spadamy do UTC
+    LOCAL_TZ = timezone.utc
+
+
+def _iso_utc(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def _period_values(conn, patient_id: str, t0: datetime, t1: datetime, per_day: bool) -> tuple:
+    """Wartości metryk z okien w [t0, t1). per_day=True: addytywne jako średnia na dobę (wg pokrycia),
+    False: surowa suma. Zwraca (wartości, pokrycie_godzin)."""
+    sel = []
+    for m in STATS_METRICS:
+        if m in ADDITIVE_METRICS:
+            sel.append(f"SUM({m}) AS {m}_v")
+        else:
+            sel.append(f"SUM({m} * window_seconds) AS {m}_v")
+        sel.append(f"SUM(CASE WHEN {m} IS NOT NULL THEN window_seconds END) AS {m}_c")
+    row = conn.execute(
+        f"""SELECT {', '.join(sel)}, SUM(window_seconds) AS cov FROM behavior_data
+            WHERE patient_id = ? AND timestamp >= ? AND timestamp < ? AND window_seconds IS NOT NULL""",
+        (patient_id, _iso_utc(t0), _iso_utc(t1)),
+    ).fetchone()
+    vals = {}
+    for m in STATS_METRICS:
+        v, c = row[f"{m}_v"], row[f"{m}_c"]
+        if v is None or not c:
+            vals[m] = None
+        elif m in ADDITIVE_METRICS:
+            vals[m] = (v / (c / 86400.0)) if per_day else v
+        else:
+            vals[m] = v / c
+    for name, (num, den) in DERIVED_METRICS.items():
+        n_, d_ = row[f"{num}_v"], row[f"{den}_v"]
+        vals[name] = (n_ / d_) if (n_ is not None and d_) else None
+    return vals, (row["cov"] or 0.0) / 3600.0
 
 
 def compute_patient_snapshot(patient_id: str) -> Optional[dict]:
-    """Liczy nową migawkę: średnią z ostatnich 24h dla każdej metryki oraz % zmiany
-    względem POPRZEDNIEJ migawki (czyli sprzed ~godziny). Zwraca None, jeśli pacjent
-    nie przysłał jeszcze żadnych danych w ogóle (nie ma sensu liczyć pustej migawki)."""
+    """Liczy migawkę: typowa wartość z 7 dni, wartość od północy i zmianę względem własnej normy.
+    Zwraca None, jeśli pacjent nie ma jeszcze żadnych okien z Fazy 13+."""
     conn = get_db()
+    now = datetime.now(timezone.utc)
+    recent_start = now - timedelta(days=RECENT_DAYS)
+    base_start = recent_start - timedelta(days=BASELINE_DAYS)
+    midnight = datetime.now(LOCAL_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
 
-    cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds")
-    row = conn.execute(
-        f"""SELECT {', '.join(f'AVG({m}) as {m}' for m in STATS_METRICS)}, COUNT(*) as n
-            FROM behavior_data WHERE patient_id = ? AND timestamp >= ?""",
-        (patient_id, cutoff),
+    any_row = conn.execute(
+        "SELECT 1 FROM behavior_data WHERE patient_id = ? AND window_seconds IS NOT NULL LIMIT 1", (patient_id,)
     ).fetchone()
-
-    if row is None or row["n"] == 0:
+    if not any_row:
         conn.close()
         return None
 
-    previous = conn.execute(
-        "SELECT * FROM patient_stats_snapshots WHERE patient_id = ? ORDER BY id DESC LIMIT 1",
-        (patient_id,),
-    ).fetchone()
+    recent, recent_cov = _period_values(conn, patient_id, recent_start, now + timedelta(minutes=5), True)
+    base, base_cov = _period_values(conn, patient_id, base_start, recent_start, True)
+    today, _ = _period_values(conn, patient_id, midnight, now + timedelta(minutes=5), False)
 
-    averages = {m: row[m] for m in STATS_METRICS}
+    averages = {m: (recent[m] if recent_cov >= MIN_RECENT_COVERAGE_H else None) for m in ALL_TILE_METRICS}
     percents = {}
-    for m in STATS_METRICS:
-        prev_avg = previous[f"{m}_avg"] if previous else None
-        cur_avg = averages[m]
-        if prev_avg is None or cur_avg is None:
+    for m in ALL_TILE_METRICS:
+        cur, ref = averages[m], (base[m] if base_cov >= MIN_BASELINE_COVERAGE_H else None)
+        if cur is None or ref is None:
             percents[m] = None
-        elif prev_avg == 0:
-            percents[m] = None if cur_avg == 0 else 100.0  # wzrost z zera — % nie ma matematycznego sensu
+        elif ref == 0:
+            percents[m] = None if cur == 0 else 100.0
         else:
-            percents[m] = round(((cur_avg - prev_avg) / prev_avg) * 100.0, 1)
+            percents[m] = round((cur - ref) / ref * 100.0, 1)
+
+    # Faza 15: szereg dobowy (ostatnie 35 ukończonych dób lokalnych) — wejście dla metod z trend_methods
+    days = []
+    for i in range(DAILY_SERIES_DAYS, 0, -1):
+        d0 = midnight - timedelta(days=i)
+        d1 = midnight - timedelta(days=i - 1)
+        v, cov = _period_values(conn, patient_id, d0, d1, True)
+        if cov > 0:
+            days.append({"d": d0.date().isoformat(), "cov": round(cov, 2),
+                         "v": {m: (None if v[m] is None else round(v[m], 3)) for m in ALL_TILE_METRICS}})
+    baseline = {m: (base[m] if base_cov >= MIN_BASELINE_COVERAGE_H else None) for m in ALL_TILE_METRICS}
 
     computed_at = now_iso()
+    payload = {"computed_at": computed_at, "averages": averages, "percents": percents,
+               "daily": days, "baseline": baseline,
+               "today": {m: today.get(m) for m in ALL_TILE_METRICS},
+               "recent_coverage_h": round(recent_cov, 1), "baseline_coverage_h": round(base_cov, 1)}
     conn.execute(
-        f"""INSERT INTO patient_stats_snapshots
-            (patient_id, computed_at, {', '.join(f'{m}_avg' for m in STATS_METRICS)},
-             {', '.join(f'{m}_pct' for m in STATS_METRICS)})
-            VALUES (?, ?, {', '.join('?' for _ in STATS_METRICS)}, {', '.join('?' for _ in STATS_METRICS)})""",
-        (patient_id, computed_at, *(averages[m] for m in STATS_METRICS), *(percents[m] for m in STATS_METRICS)),
+        "INSERT INTO patient_stats_snapshots (patient_id, computed_at, stats_json) VALUES (?, ?, ?)",
+        (patient_id, computed_at, json.dumps(payload)),
     )
     conn.commit()
     conn.close()
-
-    return {"computed_at": computed_at, "averages": averages, "percents": percents}
+    return payload
 
 
 def ensure_fresh_snapshot(patient_id: str) -> Optional[dict]:
-    """Zwraca najświeższą migawkę statystyk dla pacjenta, licząc nową tylko wtedy,
-    gdy poprzednia ma więcej niż godzinę (albo nie ma żadnej jeszcze)."""
+    """Zwraca najświeższą migawkę, licząc nową najwyżej raz na godzinę."""
     conn = get_db()
     latest = conn.execute(
-        "SELECT * FROM patient_stats_snapshots WHERE patient_id = ? ORDER BY id DESC LIMIT 1",
-        (patient_id,),
+        "SELECT computed_at, stats_json FROM patient_stats_snapshots WHERE patient_id = ? AND stats_json IS NOT NULL "
+        "ORDER BY id DESC LIMIT 1", (patient_id,),
     ).fetchone()
     conn.close()
 
@@ -1576,6 +1725,8 @@ def ensure_fresh_snapshot(patient_id: str) -> Optional[dict]:
         try:
             computed_at = datetime.fromisoformat(latest["computed_at"])
             needs_refresh = (datetime.now(timezone.utc) - computed_at) >= SNAPSHOT_MAX_AGE
+            if '"daily"' not in latest["stats_json"]:   # migawka sprzed Fazy 15 — brak szeregu dobowego
+                needs_refresh = True
         except Exception:
             needs_refresh = True
 
@@ -1583,15 +1734,12 @@ def ensure_fresh_snapshot(patient_id: str) -> Optional[dict]:
         fresh = compute_patient_snapshot(patient_id)
         if fresh is not None:
             return fresh
-        # brak jakichkolwiek danych do policzenia — zwracamy starą migawkę, jeśli istnieje
         if latest is None:
             return None
-
-    return {
-        "computed_at": latest["computed_at"],
-        "averages": {m: latest[f"{m}_avg"] for m in STATS_METRICS},
-        "percents": {m: latest[f"{m}_pct"] for m in STATS_METRICS},
-    }
+    try:
+        return json.loads(latest["stats_json"])
+    except Exception:
+        return None
 
 
 async def _background_stats_refresher():
@@ -1793,7 +1941,12 @@ async def on_startup():
 # ---------------------------------------------------------------------------
 
 @app.get("/patients/{patient_id}/data")
-def get_latest_data(patient_id: str):
+def get_latest_data_route(patient_id: str, request: Request):
+    pr = getattr(request.state, "principal", None)
+    return get_latest_data(patient_id, pr.subject if (pr is not None and pr.role == "specjalista") else None)
+
+
+def get_latest_data(patient_id: str, specialist_id: Optional[str] = None):
     conn = get_db()
     patient = conn.execute("SELECT * FROM patients WHERE id = ?", (patient_id,)).fetchone()
     if not patient:
@@ -1806,8 +1959,19 @@ def get_latest_data(patient_id: str):
     conn.close()
 
     snapshot = ensure_fresh_snapshot(patient_id)
-    averages = snapshot["averages"] if snapshot else {m: None for m in STATS_METRICS}
-    percents = snapshot["percents"] if snapshot else {m: None for m in STATS_METRICS}
+    averages = snapshot["averages"] if snapshot else {m: None for m in ALL_TILE_METRICS}
+    percents = snapshot["percents"] if snapshot else {m: None for m in ALL_TILE_METRICS}
+    # Faza 15: % zmiany liczy metoda wybrana w ustawieniach konta specjalisty, który pyta
+    trend_method = trend_methods.DEFAULT_METHOD
+    if snapshot and specialist_id:
+        st = get_specialist_settings(specialist_id)
+        trend_method = st["trend_method"]
+        if trend_method != "own_norm" or "daily" in snapshot:
+            ctx = trend_methods.TrendContext(
+                patient_id=patient_id, days=snapshot.get("daily", []), today=snapshot.get("today", {}),
+                recent=averages, baseline=snapshot.get("baseline", {}))
+            percents = trend_methods.compute_percents(trend_method, ctx, ALL_TILE_METRICS, st["trend_params"])
+    todays = snapshot.get("today", {}) if snapshot else {}
     stats_computed_at = snapshot["computed_at"] if snapshot else None
 
     circadian = ensure_fresh_circadian(patient_id)
@@ -1836,12 +2000,63 @@ def get_latest_data(patient_id: str):
     else:
         base.update({m: row[m] for m in STATS_METRICS})
 
-    for m in STATS_METRICS:
+    for m in ALL_TILE_METRICS:
         base[f"{m}_avg"] = averages.get(m)
         base[f"{m}_pct"] = percents.get(m)
+        base[f"{m}_today"] = todays.get(m)
+    base["trend_method"] = trend_method
+    base["stats_recent_coverage_h"] = snapshot.get("recent_coverage_h") if snapshot else None
+    base["stats_baseline_coverage_h"] = snapshot.get("baseline_coverage_h") if snapshot else None
 
     return base
 
+
+
+# ---------------------------------------------------------------------------
+# USTAWIENIA KONTA SPECJALISTY (Faza 15)
+# ---------------------------------------------------------------------------
+def get_specialist_settings(specialist_id: str) -> dict:
+    conn = get_db()
+    row = conn.execute("SELECT trend_method, trend_params FROM specialist_settings WHERE specialist_id = ?",
+                       (specialist_id,)).fetchone()
+    conn.close()
+    method, params = trend_methods.DEFAULT_METHOD, {}
+    if row:
+        if row["trend_method"] in trend_methods.METHODS:
+            method = row["trend_method"]
+        try:
+            params = json.loads(row["trend_params"] or "{}")
+        except Exception:
+            params = {}
+    return {"trend_method": method, "trend_params": trend_methods.resolve_params(method, params)}
+
+
+class SpecialistSettingsRequest(BaseModel):
+    trend_method: str
+    trend_params: Optional[dict] = None
+
+
+@app.get("/specialists/{specialist_id}/settings")
+def read_specialist_settings(specialist_id: str):
+    return {**get_specialist_settings(specialist_id), "methods": trend_methods.describe()}
+
+
+@app.put("/specialists/{specialist_id}/settings")
+def write_specialist_settings(specialist_id: str, req: SpecialistSettingsRequest):
+    if req.trend_method not in trend_methods.METHODS:
+        raise HTTPException(422, "Nieznana metoda")
+    params = trend_methods.resolve_params(req.trend_method, req.trend_params)
+    conn = get_db()
+    conn.execute(
+        """INSERT INTO specialist_settings (specialist_id, trend_method, trend_params, updated_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(specialist_id) DO UPDATE SET trend_method = excluded.trend_method,
+             trend_params = excluded.trend_params, updated_at = excluded.updated_at""",
+        (specialist_id, req.trend_method, json.dumps(params), now_iso()),
+    )
+    conn.commit()
+    conn.close()
+    return {**get_specialist_settings(specialist_id), "methods": trend_methods.describe()}
 
 # ---------------------------------------------------------------------------
 # SPECJALISTA
@@ -2617,7 +2832,7 @@ _ADMIN_BODY = r"""
       <div class="sub">Paczka danych (ZIP z CSV) bez imion, ID i dat kalendarzowych oraz osobny plik klucza (kod ↔ ID/nazwa).
         <b>Nie przechowuj ich razem.</b> Wymaga ustawionej zmiennej <code>DEPRESS_SENSE_PSEUDONYM_KEY</code> na serwerze.</div>
       <div class="panel"><div class="form-row">
-        <a href="/admin/export/research.zip"><button type="button">Pobierz dane (ZIP)</button></a>
+        <a href="/admin/export/research.zip"><button type="button">Dane (ZIP/CSV)</button></a> <a href="/admin/export/research.sqlite"><button type="button">Dane (SQLite)</button></a> <a href="/admin/export/research.sql"><button type="button">Dane (.sql)</button></a>
         <a href="/admin/export/key.csv"><button class="secondary" type="button">Pobierz plik klucza (CSV)</button></a>
       </div></div>
     </section>

@@ -168,6 +168,8 @@ RULES = [
     ("POST", r"/caregivers/add", "Creg"),
     ("GET", _SID + r"/safety-alerts", "sid"),
     ("GET", _SID + r"/change-alerts", "sid"),
+    ("GET", _SID + r"/settings", "sid"),
+    ("PUT", _SID + r"/settings", "sid"),
     ("GET", _SID + r"/patients", "sid"),
     ("POST", _SID + r"/patients", "sid"),
     ("GET", _SID + r"/unassigned-patients", "sid"),
