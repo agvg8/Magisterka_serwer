@@ -75,6 +75,10 @@ def setup(app, ns: dict):
     submit_madrs = ns["submit_madrs"]
     MadrsRequest = ns["MadrsRequest"]
     contact_patient = ns["specialist_contact_patient"]
+    patient_series = ns["patient_series"]
+    patient_rhythm = ns["patient_rhythm"]
+    specialist_weekly = ns["specialist_weekly"]
+    self_assessment_week = ns["self_assessment_week"]
 
     router = APIRouter(prefix="/portal/api")
 
@@ -354,9 +358,24 @@ def setup(app, ns: dict):
             "flag": bool(p["flag"]),
             "caregivers": {"current": cg, "slots": p["caregiver_slots"]},
             "safety_alert": {"entry_id": alert["id"], "since": alert["timestamp"]} if alert else None,
+            "self_week": self_assessment_week(patient_id),
             "phq9_history": list_phq9(patient_id, 30),
             "madrs_history": list_madrs(patient_id, 30),
         }
+
+    @router.get("/patients/{patient_id}/series")
+    def series(patient_id: str, days: int = 14, sess: dict = Depends(session_ready)):
+        own_patient(sess, patient_id)
+        return patient_series(patient_id, days)
+
+    @router.get("/patients/{patient_id}/rhythm")
+    def rhythm(patient_id: str, sess: dict = Depends(session_ready)):
+        own_patient(sess, patient_id)
+        return patient_rhythm(patient_id)
+
+    @router.get("/weekly")
+    def weekly(sess: dict = Depends(session_ready)):
+        return specialist_weekly(sess["specialist_id"])
 
     @router.get("/patients/{patient_id}/trends")
     def patient_trends(patient_id: str, days: int = 30, sess: dict = Depends(session_ready)):

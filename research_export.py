@@ -75,6 +75,8 @@ behavior_windows  jedno okno pomiarowe (~15 min) = jeden wiersz. Minuty i liczni
                   udziały % (phone_activity, app_usage, movement, mobility, room_activity) to 0-100.
                   sms = SMS WYSŁANE, sms_received = odebrane. calls_in/out/missed/rejected = rozmowy wg typu,
                   *_minutes = czas (tylko rozmowy odebrane/wykonane). app_variant = motion | basic.
+                  screen_suspect = 1: okno po przerwie (>2 h) z ekranem >=90% okna — wartość podejrzana (artefakt licznika);
+                  surowa wartość zostaje w tej tabeli, ale agregaty hourly/daily jej NIE używają (czas ekranu = NULL).
 behavior_hourly   agregat: uczestnik x dzień x godzina (sumy; udziały % ważone długością okna)
 behavior_daily    agregat: uczestnik x dzień (+ coverage_h, valid_day >= 12 h, night_screen_min, active_hours,
                   średni czas rozmowy przychodzącej/wychodzącej = łączne minuty / liczba rozmów)
@@ -89,12 +91,12 @@ BCOLS = ["phone_activity", "app_usage", "movement", "mobility", "room_activity",
          "calls", "calls_in", "calls_in_minutes", "calls_out", "calls_out_minutes", "calls_missed", "calls_rejected",
          "sms", "sms_received", "call_duration_minutes", "screen_time_minutes",
          "category_social_minutes", "category_shopping_minutes", "category_system_minutes",
-         "category_productivity_minutes", "category_other_minutes", "window_seconds", "app_variant"]
-PCT_COLS = ["phone_activity", "app_usage", "movement", "mobility", "room_activity"]
+         "category_productivity_minutes", "category_other_minutes", "steps", "act_still_min", "act_walking_min", "act_running_min", "act_vehicle_min", "pressure_hpa", "pressure_delta_hpa", "accel_activity", "category_messaging_minutes", "category_entertainment_minutes", "category_games_minutes", "category_finance_minutes", "category_health_minutes", "category_navigation_minutes", "category_browser_minutes", "category_learning_minutes", "window_seconds", "app_variant"]
+PCT_COLS = ["phone_activity", "app_usage", "movement", "mobility", "room_activity", "pressure_hpa", "pressure_delta_hpa", "accel_activity"]
 ADD_COLS = ["unlocks", "calls", "calls_in", "calls_in_minutes", "calls_out", "calls_out_minutes", "calls_missed",
             "calls_rejected", "sms", "sms_received", "call_duration_minutes", "screen_time_minutes",
             "category_social_minutes", "category_shopping_minutes", "category_system_minutes",
-            "category_productivity_minutes", "category_other_minutes"]
+            "category_productivity_minutes", "category_other_minutes", "steps", "act_still_min", "act_walking_min", "act_running_min", "act_vehicle_min", "category_messaging_minutes", "category_entertainment_minutes", "category_games_minutes", "category_finance_minutes", "category_health_minutes", "category_navigation_minutes", "category_browser_minutes", "category_learning_minutes"]
 SA_COLS = ["mood", "energy", "sleep_quality", "anhedonia"]
 
 try:
@@ -143,8 +145,10 @@ def _collect(get_db):
         cod = code("P", pid, 10)
         for r in conn.execute(f"SELECT timestamp, {', '.join(BCOLS)} FROM behavior_data "
                               "WHERE patient_id = ? AND window_seconds IS NOT NULL ORDER BY timestamp", (pid,)):
-            rows.append([cod, day_idx(pid, r["timestamp"]), _local(r["timestamp"]).hour] + [r[c] for c in BCOLS])
-    T["behavior_windows"] = (["participant", "day_index", "hour"] + BCOLS, rows)
+            ws, st = r["window_seconds"], r["screen_time_minutes"]
+            suspect = 1 if (ws and ws > 7200 and st is not None and st >= 0.9 * ws / 60.0) else 0
+            rows.append([cod, day_idx(pid, r["timestamp"]), _local(r["timestamp"]).hour] + [r[c] for c in BCOLS] + [suspect])
+    T["behavior_windows"] = (["participant", "day_index", "hour"] + BCOLS + ["screen_suspect"], rows)
 
     rows = []
     for pid in first:
@@ -202,11 +206,17 @@ def _sqlite_db(get_db) -> sqlite3.Connection:
         typed = []
         for c in cols:
             if c in ("participant", "rater", "severity", "app_variant"): t = "TEXT"
-            elif c in ("day_index", "hour", "scale_version") or c.startswith("item") or c in ("safety_flag", "safety_reviewed", "total_score"): t = "INTEGER"
+            elif c in ("day_index", "hour", "scale_version") or c.startswith("item") or c in ("safety_flag", "safety_reviewed", "total_score", "screen_suspect"): t = "INTEGER"
             else: t = "REAL"
             typed.append(f'"{c}" {t}')
         db.execute(f'CREATE TABLE {name} ({", ".join(typed)})')
         db.executemany(f'INSERT INTO {name} VALUES ({", ".join("?" for _ in cols)})', rows)
+    # Agregaty liczone z widoku bez podejrzanych odczytów czasu ekranu (screen_suspect = 1 -> NULL);
+    # surowa tabela behavior_windows zachowuje oryginalne wartości i flagę.
+    clean_cols = ", ".join(
+        f"CASE WHEN screen_suspect = 1 THEN NULL ELSE {c} END AS {c}" if c in ("screen_time_minutes", "phone_activity") else c
+        for c in ["participant", "day_index", "hour"] + BCOLS)
+    db.execute(f"CREATE VIEW behavior_windows_clean AS SELECT {clean_cols}, screen_suspect FROM behavior_windows")
     add_sum = ", ".join(f"SUM({c}) AS {c}" for c in ADD_COLS)
     pct = ", ".join(_weighted(c) for c in PCT_COLS)
     derived = ("SUM(calls_in_minutes) * 1.0 / NULLIF(SUM(calls_in), 0) AS calls_in_avg_minutes, "
@@ -214,14 +224,14 @@ def _sqlite_db(get_db) -> sqlite3.Connection:
     db.execute(f"""CREATE TABLE behavior_hourly AS
         SELECT participant, day_index, hour, COUNT(*) AS windows, SUM(window_seconds) AS coverage_s,
                {add_sum}, {pct}, {derived}, MAX(app_variant) AS app_variant
-        FROM behavior_windows GROUP BY participant, day_index, hour""")
+        FROM behavior_windows_clean GROUP BY participant, day_index, hour""")
     db.execute(f"""CREATE TABLE behavior_daily AS
         SELECT participant, day_index, COUNT(*) AS windows, SUM(window_seconds) / 3600.0 AS coverage_h,
                CASE WHEN SUM(window_seconds) >= 12 * 3600 THEN 1 ELSE 0 END AS valid_day,
                {add_sum}, {pct}, {derived},
                SUM(CASE WHEN hour < 6 THEN screen_time_minutes END) AS night_screen_min,
                MAX(app_variant) AS app_variant
-        FROM behavior_windows GROUP BY participant, day_index""")
+        FROM behavior_windows_clean GROUP BY participant, day_index""")
     db.execute("ALTER TABLE behavior_daily ADD COLUMN active_hours INTEGER")
     db.execute("""UPDATE behavior_daily SET active_hours = (
         SELECT COUNT(*) FROM behavior_hourly h WHERE h.participant = behavior_daily.participant

@@ -4,86 +4,101 @@
 <meta charset="utf-8">
 <title>DEPRESS-SENSE — panel specjalisty</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f3f7f9; --surface: #ffffff; --text: #16323a; --muted: #5f7780; --border: #e1eaee;
-    --primary: #0e7c86; --primary-dark: #0a5a62; --primary-soft: #e3f4f5;
-    --ok: #2e9e6b; --ok-soft: #e4f6ec; --warn: #c9861a; --warn-soft: #fdf1dc;
-    --danger: #d64545; --danger-soft: #fdeaea; --info-soft: #e8f0fb; --info: #3b6fb6;
-    --radius: 14px; --shadow: 0 1px 2px rgba(22,50,58,.06), 0 4px 14px rgba(22,50,58,.05);
+    --page1: #aab4ee; --page2: #c9b8f0; --win: #ffffff; --bg: #f6f8fd; --surface: #ffffff; --card: #eaf3fc;
+    --text: #1b1f4a; --muted: #6b7399; --border: #dde5f3; --line: #c8d3ea;
+    --primary: #2f36a0; --primary-dark: #232a82; --primary-soft: #e4e7fb; --accent: #3bb8b0; --accent2: #9d8be0;
+    --ok: #1f9a6b; --ok-soft: #dff5ec; --warn: #b97a12; --warn-soft: #fcf0d8;
+    --danger: #d23f56; --danger-soft: #fde8ec; --info: #3b6fb6; --info-soft: #e3eefb;
+    --radius: 18px; --shadow: 0 1px 2px rgba(47,54,160,.06), 0 6px 18px rgba(47,54,160,.06);
+    --grid: #dde5f3; --heat0: #eaf3fc; --heat1: #2f36a0;
+  }
+  :root[data-theme="dark"] {
+    --page1: #0b0f13; --page2: #0e1318; --win: #161c22; --bg: #11161b; --surface: #161c22; --card: #1d252c;
+    --text: #e3e9ef; --muted: #8d9aa8; --border: #26303a; --line: #33404c;
+    --primary: #7fa8d6; --primary-dark: #a9c6e6; --primary-soft: #243241; --accent: #5cc5bd; --accent2: #a39ad8;
+    --ok: #4fc08f; --ok-soft: #1c3a2f; --warn: #e0a947; --warn-soft: #3b3220;
+    --danger: #ee7084; --danger-soft: #402630; --info: #7fa8d6; --info-soft: #223245;
+    --shadow: 0 1px 2px rgba(0,0,0,.3); --grid: #26303a; --heat0: #1d252c; --heat1: #7fa8d6;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg);
-         color: var(--text); font-size: 14px; line-height: 1.45; }
-  h1, h2, h3 { margin: 0; font-weight: 650; }
-  h1 { font-size: 22px; } h2 { font-size: 16px; } h3 { font-size: 14px; }
+  body { margin: 0; font-family: Manrope, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: linear-gradient(135deg, var(--page1), var(--page2)) fixed; color: var(--text); font-size: 14px; line-height: 1.45; }
+  h1, h2, h3 { margin: 0; font-weight: 700; }
+  h1 { font-size: 24px; } h2 { font-size: 16px; } h3 { font-size: 14px; }
   button { font: inherit; cursor: pointer; }
   .hidden { display: none !important; }
+  .win { max-width: 1480px; margin: 22px auto; background: var(--win); border-radius: 28px; overflow: hidden;
+         box-shadow: 0 20px 60px rgba(30,30,100,.22); min-height: calc(100vh - 44px); }
 
   /* --- logowanie --- */
   .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
-  .auth-card { background: var(--surface); width: 100%; max-width: 400px; border-radius: 18px; box-shadow: var(--shadow);
-               padding: 32px; border-top: 5px solid var(--primary); }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--primary-dark); font-size: 17px; }
-  .brand .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--primary); color: #fff;
-                 display: grid; place-items: center; font-size: 18px; }
+  .auth-card { background: var(--surface); width: 100%; max-width: 400px; border-radius: 24px; box-shadow: 0 20px 60px rgba(30,30,100,.22); padding: 34px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--primary); font-size: 17px; letter-spacing: .01em; }
+  .brand .logo { width: 34px; height: 34px; border-radius: 11px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 18px; }
+  :root[data-theme="dark"] .brand .logo { color: #11161b; }
   .auth-card p.lead { color: var(--muted); margin: 14px 0 22px; }
-  label.field { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 14px; }
+  label.field { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 14px; }
   label.field input, .input { display: block; width: 100%; margin-top: 5px; padding: 10px 12px; font: inherit; color: var(--text);
-                              border: 1px solid var(--border); border-radius: 10px; background: #fbfdfd; }
+                              border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
   label.field input:focus, .input:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
-  .btn { background: var(--primary); color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; }
-  .btn:hover { background: var(--primary-dark); }
+  .btn { background: var(--primary); color: #fff; border: none; padding: 10px 18px; border-radius: 12px; font-weight: 700; }
+  :root[data-theme="dark"] .btn:not(.ghost):not(.secondary):not(.danger) { color: #11161b; }
+  .btn:hover { filter: brightness(1.08); }
   .btn.block { width: 100%; }
-  .btn.secondary { background: var(--primary-soft); color: var(--primary-dark); }
-  .btn.secondary:hover { background: #cfeaec; }
+  .btn.secondary { background: var(--primary-soft); color: var(--primary); }
+  :root[data-theme="dark"] .btn.secondary { color: var(--primary-dark); }
   .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
-  .btn.ghost:hover { background: #f1f6f8; }
   .btn.danger { background: var(--danger-soft); color: var(--danger); }
-  .btn.small { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
+  .btn.small { padding: 6px 12px; font-size: 12.5px; border-radius: 10px; }
   .form-error { color: var(--danger); font-size: 13px; min-height: 18px; margin: 4px 0 10px; }
 
   /* --- układ --- */
-  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); height: 60px; padding: 0 24px;
-            display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
-  .topbar .who { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 13px; }
-  .layout { display: flex; min-height: calc(100vh - 60px); }
-  .sidebar { width: 226px; padding: 18px 12px; background: var(--surface); border-right: 1px solid var(--border); flex-shrink: 0; }
-  .nav-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 12px; margin-bottom: 4px;
-              border: none; background: none; border-radius: 10px; color: var(--text); text-align: left; font-weight: 550; }
-  .nav-item:hover { background: #f1f6f8; }
-  .nav-item.active { background: var(--primary-soft); color: var(--primary-dark); }
-  .nav-badge { background: var(--danger); color: #fff; border-radius: 10px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+  .topbar { height: 66px; padding: 0 26px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .topbar .who { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; flex-wrap: wrap; justify-content: flex-end; }
+  .layout { display: flex; min-height: calc(100vh - 110px); }
+  .sidebar { width: 220px; padding: 20px 14px; border-right: 1px solid var(--border); flex-shrink: 0; }
+  .nav-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 11px 14px; margin-bottom: 4px;
+              border: none; background: none; border-radius: 14px; color: var(--muted); text-align: left; font-weight: 700; }
+  .nav-item:hover { background: var(--bg); }
+  .nav-item.active { background: var(--primary); color: #fff; }
+  :root[data-theme="dark"] .nav-item.active { color: #11161b; }
+  .nav-badge { background: var(--danger); color: #fff; border-radius: 10px; font-size: 11px; padding: 1px 7px; font-weight: 800; }
   .nav-badge.soft { background: var(--warn); }
-  .content { flex: 1; padding: 26px 30px 50px; max-width: 1280px; min-width: 0; }
+  .content { flex: 1; padding: 26px 30px 50px; min-width: 0; background: var(--bg); }
   .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
   .page-head .sub { color: var(--muted); margin-top: 3px; }
   .disclaimer { color: var(--muted); font-size: 12px; margin-top: 34px; padding-top: 14px; border-top: 1px solid var(--border); }
 
   /* --- karty --- */
   .grid { display: grid; gap: 16px; }
-  .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 20px; }
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
   .two { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
   .three { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; min-width: 0; }
+  .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; min-width: 0; border: 1px solid var(--border); }
+  .card.blue { background: var(--card); border-color: transparent; }
   .card h2 { margin-bottom: 4px; } .card .hint { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
-  .kpi .num { font-size: 28px; font-weight: 700; line-height: 1.1; margin-top: 6px; }
-  .kpi .lbl { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-  .kpi.alert-danger { background: var(--danger-soft); } .kpi.alert-danger .num { color: var(--danger); }
-  .kpi.alert-warn { background: var(--warn-soft); } .kpi.alert-warn .num { color: var(--warn); }
-  .chart-box { position: relative; height: 260px; } .chart-box.tall { height: 320px; }
+  .kpi .num { font-size: 32px; font-weight: 800; line-height: 1.1; margin-top: 6px; }
+  .kpi .lbl { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .kpi.alert-danger .num { color: var(--danger); } .kpi.alert-warn .num { color: var(--warn); }
+  .chart-box { position: relative; height: 250px; } .chart-box.tall { height: 320px; } .chart-box.short { height: 190px; }
   .section-title { margin: 26px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .seg { border-top: 2px dashed var(--line); padding-top: 14px; margin-top: 18px; }
+  .seg:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+  .seg h3 { color: var(--muted); margin-bottom: 10px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; }
 
   /* --- chipy, tabele --- */
-  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 650; white-space: nowrap; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
   .chip.ok { background: var(--ok-soft); color: var(--ok); } .chip.warn { background: var(--warn-soft); color: var(--warn); }
   .chip.danger { background: var(--danger-soft); color: var(--danger); } .chip.info { background: var(--info-soft); color: var(--info); }
-  .chip.gray { background: #eef2f4; color: var(--muted); }
+  .chip.gray { background: var(--primary-soft); color: var(--muted); }
   table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 650;
-       padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  th { text-align: left; font-size: 11.5px; letter-spacing: .03em; color: var(--muted); font-weight: 700; padding: 10px 14px; border-bottom: 1px solid var(--border); }
   td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  tr.clickable { cursor: pointer; } tr.clickable:hover td { background: #f7fbfc; }
+  tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--bg); }
   tr:last-child td { border-bottom: none; }
   .table-card { padding: 4px 6px; overflow-x: auto; }
   .muted { color: var(--muted); } .mono { font-family: ui-monospace, monospace; font-size: 12px; }
@@ -92,51 +107,64 @@
   .empty { padding: 36px; text-align: center; color: var(--muted); }
 
   /* --- szczegóły pacjenta --- */
-  .back { background: none; border: none; color: var(--primary-dark); font-weight: 600; padding: 0; margin-bottom: 10px; }
-  .banner { border-radius: var(--radius); padding: 14px 18px; margin-bottom: 16px; display: flex; gap: 14px; align-items: center;
-            justify-content: space-between; flex-wrap: wrap; }
-  .banner.danger { background: var(--danger-soft); border: 1px solid #f3c4c4; }
-  .banner.warn { background: var(--warn-soft); border: 1px solid #f1d9a8; }
-  .banner.info { background: var(--info-soft); border: 1px solid #c9daf3; }
+  .back { background: none; border: none; color: var(--primary); font-weight: 700; padding: 0; margin-bottom: 10px; }
+  .banner { border-radius: var(--radius); padding: 14px 18px; margin-bottom: 16px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .banner.danger { background: var(--danger-soft); } .banner.warn { background: var(--warn-soft); } .banner.info { background: var(--info-soft); }
   .banner b { display: block; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-  .tile { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 14px 16px; }
-  .tile .t-lbl { color: var(--muted); font-size: 12px; font-weight: 600; min-height: 32px; }
-  .tile .t-val { font-size: 22px; font-weight: 700; margin-top: 2px; }
-  .tile .t-val small { font-size: 12px; font-weight: 500; color: var(--muted); }
-  .tile .t-trend { font-size: 12px; margin-top: 2px; color: var(--muted); }
-  .bar { height: 8px; background: #e8eff2; border-radius: 6px; overflow: hidden; margin: 4px 0 10px; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .tile { background: var(--card); border-radius: 16px; padding: 14px 16px; }
+  .tile .t-lbl { color: var(--muted); font-size: 12px; font-weight: 700; min-height: 30px; }
+  .tile .t-val { font-size: 26px; font-weight: 800; margin-top: 2px; }
+  .tile .t-val small { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .tile .t-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .trend { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .trend.ok { background: var(--ok-soft); color: var(--ok); } .trend.bad { background: var(--danger-soft); color: var(--danger); }
+  .trend.na { background: var(--primary-soft); color: var(--muted); }
+  .bar { height: 8px; background: var(--primary-soft); border-radius: 6px; overflow: hidden; margin: 4px 0 10px; }
   .bar > span { display: block; height: 100%; background: var(--primary); border-radius: 6px; }
-  .kv { display: flex; justify-content: space-between; font-size: 13px; }
-  .big { font-size: 30px; font-weight: 700; } .big small { font-size: 14px; color: var(--muted); font-weight: 500; }
-  .tabs { display: inline-flex; background: #e8eff2; padding: 3px; border-radius: 10px; gap: 2px; }
-  .tabs button { border: none; background: none; padding: 6px 14px; border-radius: 8px; color: var(--muted); font-weight: 600; }
-  .tabs button.active { background: var(--surface); color: var(--primary-dark); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .kv { display: flex; justify-content: space-between; font-size: 13px; gap: 10px; }
+  .big { font-size: 32px; font-weight: 800; } .big small { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .tabs { display: inline-flex; background: var(--primary-soft); padding: 3px; border-radius: 12px; gap: 2px; }
+  .tabs button { border: none; background: none; padding: 6px 14px; border-radius: 10px; color: var(--muted); font-weight: 700; }
+  .tabs button.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
   .mini-table td, .mini-table th { padding: 7px 8px; font-size: 12.5px; }
+  .theme-btn { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 12px; padding: 6px 12px; font-weight: 700; font-size: 12.5px; }
+
+  /* tydzień / rytm */
+  .wk td, .wk th { padding: 9px 10px; font-size: 13px; } .wk td.n { text-align: center; font-variant-numeric: tabular-nums; }
+  .week-grid { display: grid; grid-template-columns: 110px repeat(7, 1fr) 70px; gap: 4px; align-items: center; font-size: 12.5px; }
+  .week-grid .h { color: var(--muted); font-weight: 700; text-align: center; font-size: 11.5px; }
+  .week-grid .cell { text-align: center; border-radius: 8px; padding: 6px 0; background: var(--card); font-weight: 700; }
+  .week-grid .cell.none { color: var(--muted); font-weight: 500; opacity: .6; }
+  .rk { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 14px; }
+  .rk > div { background: var(--card); border-radius: 14px; padding: 10px 14px; }
+  .rk .l { color: var(--muted); font-size: 11.5px; font-weight: 700; } .rk .v { font-size: 20px; font-weight: 800; }
+  .heat { display: grid; grid-template-columns: 78px repeat(24, 1fr); gap: 2px; font-size: 10.5px; }
+  .heat .hc { height: 20px; border-radius: 4px; background: var(--heat0); }
+  .heat .lab { color: var(--muted); display: flex; align-items: center; font-weight: 600; } .heat .hh { color: var(--muted); text-align: center; }
+  .hl-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
   /* --- modal, toast --- */
-  .backdrop { position: fixed; inset: 0; background: rgba(22,50,58,.45); display: flex; align-items: flex-start; justify-content: center;
-              padding: 40px 16px; overflow-y: auto; z-index: 50; }
-  .modal { background: var(--surface); border-radius: 16px; max-width: 640px; width: 100%; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .backdrop { position: fixed; inset: 0; background: rgba(20,22,60,.5); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; z-index: 50; }
+  .modal { background: var(--surface); border-radius: 22px; max-width: 640px; width: 100%; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,.25); color: var(--text); }
   .modal h2 { font-size: 18px; margin-bottom: 4px; }
   .madrs-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
-  .madrs-item .row { display: flex; justify-content: space-between; font-weight: 600; }
+  .madrs-item .row { display: flex; justify-content: space-between; font-weight: 700; }
   .madrs-item input[type=range] { width: 100%; accent-color: var(--primary); }
   .madrs-item .hints { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; }
-  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; padding: 11px 20px;
-           border-radius: 10px; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--win); padding: 11px 20px; border-radius: 12px; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 
-  @media (max-width: 860px) {
+  @media (max-width: 960px) {
+    .win { margin: 0; border-radius: 0; } .kpis { grid-template-columns: repeat(2, 1fr); }
     .layout { flex-direction: column; } .sidebar { width: 100%; display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px; border-right: none; border-bottom: 1px solid var(--border); }
     .nav-item { width: auto; white-space: nowrap; margin: 0; } .content { padding: 18px 14px 40px; }
-    .two { grid-template-columns: 1fr; }
+    .two { grid-template-columns: 1fr; } .week-grid { grid-template-columns: 80px repeat(7, 1fr) 54px; font-size: 11px; }
   }
 </style>
 </head>
 <body>
 
-<!-- ============ LOGOWANIE ============ -->
 <div id="view-login" class="auth-wrap hidden">
   <form class="auth-card" id="login-form" autocomplete="off">
     <div class="brand"><span class="logo">✚</span> DEPRESS-SENSE</div>
@@ -148,7 +176,6 @@
   </form>
 </div>
 
-<!-- ============ ZMIANA HASŁA ============ -->
 <div id="view-password" class="auth-wrap hidden">
   <form class="auth-card" id="password-form">
     <div class="brand"><span class="logo">✚</span> DEPRESS-SENSE</div>
@@ -161,22 +188,21 @@
   </form>
 </div>
 
-<!-- ============ APLIKACJA ============ -->
-<div id="view-app" class="hidden">
+<div id="view-app" class="hidden"><div class="win">
   <header class="topbar">
-    <div class="brand"><span class="logo">✚</span> DEPRESS-SENSE <span class="muted" style="font-weight:500">· panel specjalisty</span></div>
-    <div class="who"><span id="who"></span><button class="btn secondary small hidden" id="notif-btn">🔔 Włącz powiadomienia</button><button class="btn ghost small" id="logout-btn">Wyloguj</button></div>
+    <div class="brand"><span class="logo">✚</span> DEPRESS-SENSE <span class="muted" style="font-weight:600">· panel specjalisty</span></div>
+    <div class="who"><span id="who"></span><button class="theme-btn" id="theme-btn">☾ Ciemny</button><button class="btn secondary small hidden" id="notif-btn">🔔 Włącz powiadomienia</button><button class="btn ghost small" id="logout-btn">Wyloguj</button></div>
   </header>
   <div class="layout">
     <nav class="sidebar" id="nav">
-      <button class="nav-item" data-route="przeglad">Przegląd zbiorczy</button>
+      <button class="nav-item" data-route="przeglad">Panel główny</button>
       <button class="nav-item" data-route="pacjenci">Pacjenci</button>
       <button class="nav-item" data-route="alerty">Alerty <span id="alert-badge"></span></button>
       <button class="nav-item" data-route="ustawienia">Ustawienia</button>
     </nav>
     <main class="content" id="content"></main>
   </div>
-</div>
+</div></div>
 
 <div id="modal-root"></div>
 <div id="toast" class="toast hidden"></div>
@@ -184,7 +210,6 @@
 <script src="/portal/static/chart.umd.js"></script>
 <script>
 "use strict";
-
 // ================= narzędzia =================
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = s => (s === null || s === undefined ? "" : String(s)).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -192,6 +217,9 @@ const fmtDateTime = iso => iso ? new Date(iso).toLocaleString("pl-PL", {dateStyl
 const fmtDate = iso => iso ? new Date(iso).toLocaleDateString("pl-PL") : "—";
 const shortDay = d => d.slice(8, 10) + "." + d.slice(5, 7);
 const num = (v, d = 1) => (v === null || v === undefined) ? "—" : Number(v).toFixed(d);
+const int = v => (v === null || v === undefined) ? "—" : String(Math.round(Number(v)));
+const DOW = ["niedz.", "pon.", "wt.", "śr.", "czw.", "pt.", "sob."];
+const dow = d => DOW[new Date(d + "T12:00:00").getDay()];
 
 function hoursText(h) {
   if (h === null || h === undefined) return "brak danych";
@@ -211,7 +239,6 @@ function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden");
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), 3200);
 }
-
 async function api(path, method = "GET", body) {
   const opts = { method, headers: { "X-Portal": "1" }, credentials: "same-origin" };
   if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
@@ -226,11 +253,23 @@ async function api(path, method = "GET", body) {
   return data;
 }
 
+// ================= motyw =================
+function currentTheme() { try { return localStorage.getItem("ds_theme") === "dark" ? "dark" : "light"; } catch (e) { return "light"; } }
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  const b = $("#theme-btn"); if (b) b.textContent = t === "dark" ? "☀ Jasny" : "☾ Ciemny";
+  const cs = getComputedStyle(document.documentElement);
+  Chart.defaults.color = cs.getPropertyValue("--muted").trim();
+  Chart.defaults.borderColor = cs.getPropertyValue("--grid").trim();
+  PAL.length = 0; (t === "dark"
+    ? ["#7fa8d6", "#5cc5bd", "#e0a947", "#a39ad8", "#ee7084", "#4fc08f", "#8d9aa8"]
+    : ["#2f36a0", "#3bb8b0", "#c98a1d", "#9d8be0", "#d23f56", "#1f9a6b", "#8a8fa8"]).forEach(c => PAL.push(c));
+}
+const PAL = [];
+function setTheme(t) { try { localStorage.setItem("ds_theme", t); } catch (e) {} applyTheme(t); if (me && !me.must_change_password) route(); }
+
 // ================= wykresy =================
-Chart.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-Chart.defaults.color = "#5f7780";
-Chart.defaults.borderColor = "#e8eff2";
-const COLORS = ["#0e7c86", "#3b6fb6", "#c9861a", "#7b5ea7", "#d64545", "#2e9e6b", "#8a8f98"];
+Chart.defaults.font.family = "Manrope, system-ui, sans-serif";
 const charts = {};
 function destroyCharts() { for (const k of Object.keys(charts)) { charts[k].destroy(); delete charts[k]; } }
 function drawChart(id, config) {
@@ -238,7 +277,7 @@ function drawChart(id, config) {
   if (!canvas) return;
   if (charts[id]) charts[id].destroy();
   config.options = Object.assign({
-    responsive: true, maintainAspectRatio: false,
+    responsive: true, maintainAspectRatio: false, animation: false,
     interaction: { mode: "index", intersect: false },
     plugins: { legend: { position: "bottom", labels: { boxWidth: 12, usePointStyle: true } } },
   }, config.options || {});
@@ -248,19 +287,20 @@ function line(label, data, color, extra = {}) {
   return Object.assign({ label, data, borderColor: color, backgroundColor: color + "22", borderWidth: 2, tension: 0.25,
                          pointRadius: 2, pointHoverRadius: 4, spanGaps: false }, extra);
 }
-function refLine(label, value, len, color = "#9aa9b0") {
-  return { label, data: Array(len).fill(value), borderColor: color, borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false };
+function bar(label, data, color, extra = {}) { return Object.assign({ type: "bar", label, data, backgroundColor: color, borderRadius: 4 }, extra); }
+function refLine(label, value, len, color) {
+  return { type: "line", label, data: Array(len).fill(value), borderColor: color || "#9aa4c0", borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false };
 }
 function mean(arr) {
   const k = arr.filter(v => v !== null && v !== undefined);
   return k.length ? k.reduce((a, b) => a + b, 0) / k.length : null;
 }
-function sparse(days, entries, valueFn) {   // wpisy rzadkie (PHQ-9/MADRS) → tablica na osi dni
+function sparse(days, entries, valueFn) {
   const out = Array(days.length).fill(null);
   for (const e of entries) { const i = days.indexOf(e.date); if (i >= 0) out[i] = valueFn(e); }
   return out;
 }
-const yPct = { min: 0, max: 100, title: { display: true, text: "%" } };
+const scaleMax = arr => { const m = Math.max(...arr.filter(v => v != null), 0); return m || 1; };
 
 // ================= stan i routing =================
 let me = null;
@@ -275,7 +315,7 @@ function route() {
   const hash = location.hash.replace(/^#\/?/, "");
   const [name, arg] = hash.split("/");
   document.querySelectorAll(".nav-item").forEach(b =>
-    b.classList.toggle("active", b.dataset.route === (name === "pacjent" ? "pacjenci" : (name || "przeglad"))));
+    b.classList.toggle("active", b.dataset.route === ((name === "pacjent" || name === "rytm" || name === "zdrowie") ? "pacjenci" : (name || "przeglad"))));
   destroyCharts();
   const content = $("#content");
   content.innerHTML = '<div class="empty">Ładowanie…</div>';
@@ -283,11 +323,13 @@ function route() {
     : name === "alerty" ? renderAlerts
     : name === "ustawienia" ? renderSettings
     : name === "pacjent" && arg ? () => renderPatient(decodeURIComponent(arg))
+    : name === "rytm" && arg ? () => renderRhythm(decodeURIComponent(arg))
     : renderOverview;
   Promise.resolve(run()).catch(err => { content.innerHTML = '<div class="card empty">' + esc(err.message) + "</div>"; });
 }
 window.addEventListener("hashchange", () => { if (me && !me.must_change_password) route(); });
 $("#nav").addEventListener("click", e => { const b = e.target.closest("[data-route]"); if (b) location.hash = "#/" + b.dataset.route; });
+$("#theme-btn").addEventListener("click", () => setTheme(currentTheme() === "dark" ? "light" : "dark"));
 
 async function loadOverview() {
   overviewCache = await api("/overview");
@@ -325,72 +367,72 @@ function afterAuth() {
 
 // ================= PRZEGLĄD ZBIORCZY =================
 let groupDays = 30;
+function pctChip(pct) {
+  if (pct === null || pct === undefined) return '<span class="trend na">—</span>';
+  const a = Math.abs(pct), bad = a >= 20, arrow = pct > 0 ? "▲" : pct < 0 ? "▼" : "•";
+  return `<span class="trend ${bad ? "bad" : "ok"}">${arrow} ${Math.round(a)}%${bad ? " · poza normą" : ""}</span>`;
+}
 async function renderOverview() {
-  const [ov, gt] = await Promise.all([loadOverview(), api("/group-trends?days=" + groupDays)]);
+  const [ov, gt, wk] = await Promise.all([loadOverview(), api("/group-trends?days=" + groupDays), api("/weekly")]);
   const s = ov.summary;
-  const kpi = (lbl, val, cls = "") => `<div class="card kpi ${cls}"><div class="lbl">${lbl}</div><div class="num">${val}</div></div>`;
+  const kpi = (lbl, val, cls = "") => `<div class="card blue kpi ${cls}"><div class="lbl">${lbl}</div><div class="num">${val}</div></div>`;
   const attention = ov.patients.filter(p => p.safety_alert || p.change_flagged || p.disappeared);
   $("#content").innerHTML = `
-    <div class="page-head"><div><h1>Przegląd zbiorczy</h1>
-      <div class="sub">Wszyscy Twoi pacjenci razem — stan na ${fmtDateTime(new Date().toISOString())}</div></div>
+    <div class="page-head"><div><h1>Panel główny</h1>
+      <div class="sub">Przegląd zbiorczy wszystkich Twoich pacjentów — stan na ${fmtDateTime(new Date().toISOString())}</div></div>
       <div class="tabs" id="group-days">${[14, 30, 90].map(d => `<button data-d="${d}" class="${d === groupDays ? "active" : ""}">${d} dni</button>`).join("")}</div></div>
     <div class="grid kpis">
       ${kpi("Pacjenci", s.total)}
       ${kpi("Alerty bezpieczeństwa", s.safety_alerts, s.safety_alerts ? "alert-danger" : "")}
       ${kpi("Zmiana zachowania", s.change_alerts, s.change_alerts ? "alert-warn" : "")}
       ${kpi("Brak kontaktu >48 h", s.disappeared, s.disappeared ? "alert-warn" : "")}
-      ${kpi("Śr. PHQ-9", s.avg_phq9 === null ? "—" : s.avg_phq9 + '<small class="muted"> /27</small>')}
-      ${kpi("Samoocena regularna", s.self_assessment_regular_pct === null ? "—" : s.self_assessment_regular_pct + "%")}
     </div>
-    <div class="card" style="margin-bottom:16px">
-      <h2>Wymaga uwagi</h2><div class="hint">Pacjenci z nieocenionym alertem PHQ-9, wykrytą trwałą zmianą zachowania lub brakiem kontaktu.</div>
-      ${attention.length ? attention.map(p => `<div class="kv" style="padding:9px 0;border-top:1px solid var(--border)">
+    <div class="card blue" style="margin-bottom:16px">
+      <h2>Wymaga uwagi</h2><div class="hint">Nieoceniony alert PHQ-9, wykryta trwała zmiana zachowania lub brak kontaktu.</div>
+      ${attention.length ? attention.map(p => `<div class="kv" style="padding:9px 0;border-top:1px dashed var(--line);align-items:center">
           <span><b>${esc(p.name || p.id.slice(0, 8))}</b> ${chipsFor(p)}</span>
           <button class="btn secondary small" data-open="${esc(p.id)}">Otwórz</button></div>`).join("")
         : '<div class="muted">Brak pacjentów wymagających uwagi.</div>'}
     </div>
+    <div class="card" style="margin-bottom:16px"><h2>Tygodniowy przegląd</h2>
+      <div class="hint">Ostatnie 7 dób (${wk.days.length ? shortDay(wk.days[0]) + " – " + shortDay(wk.days[wk.days.length - 1]) : ""}) i zmiana względem 7 poprzednich. Ponad ±20% = poza normą.</div>
+      <div class="table-card"><table class="wk"><thead><tr><th>Wskaźnik</th>${wk.days.map(d => `<th class="n" style="text-align:center">${dow(d)}<br><span style="font-weight:500">${shortDay(d)}</span></th>`).join("")}<th class="n" style="text-align:center">Razem / śr.</th><th>vs poprz. tydzień</th></tr></thead><tbody>
+      ${wk.rows.map(r => `<tr><td><b>${esc(r.name)}</b></td>${r.values.map(v => `<td class="n">${v === null ? "—" : v}</td>`).join("")}<td class="n"><b>${int(r.cur)}</b></td><td>${pctChip(r.pct)}</td></tr>`).join("")}
+      </tbody></table></div></div>
     ${gt.days.length ? `
-    <div class="section-title"><h2>Wykresy zbiorcze — średnie po wszystkich pacjentach</h2></div>
     <div class="grid two">
-      <div class="card"><h2>Aktywność (średnia)</h2><div class="hint">Ruch, mobilność GPS i aktywność w pomieszczeniu, 0–100%.</div><div class="chart-box"><canvas id="g-activity"></canvas></div></div>
-      <div class="card"><h2>Samoocena (średnia)</h2><div class="hint">Skala 0–10, wyżej = lepiej.</div><div class="chart-box"><canvas id="g-mood"></canvas></div></div>
-      <div class="card"><h2>Telefon: czas ekranu i komunikacja</h2><div class="hint">Minuty ekranu (lewa oś) oraz liczba połączeń i SMS (prawa oś).</div><div class="chart-box"><canvas id="g-phone"></canvas></div></div>
       <div class="card"><h2>PHQ-9 — każdy pacjent osobno</h2><div class="hint">Wyniki 0–27 w czasie; każda linia to jeden pacjent.</div><div class="chart-box"><canvas id="g-phq"></canvas></div></div>
-      <div class="card"><h2>Rozkład nasilenia PHQ-9</h2><div class="hint">Ostatni wynik każdego pacjenta.</div><div class="chart-box"><canvas id="g-sev"></canvas></div></div>
-      <div class="card"><h2>Regularność samooceny</h2><div class="hint">Liczba dni z wpisem w ostatnich 7 dniach.</div><div class="chart-box"><canvas id="g-reg"></canvas></div></div>
-    </div>
-    <div class="card" style="margin-top:16px"><h2>Ilu pacjentów przesłało dane</h2><div class="hint">Liczba pacjentów z pomiarami danego dnia (z ${gt.patients} aktywnych).</div><div class="chart-box" style="height:200px"><canvas id="g-reporting"></canvas></div></div>
-    ` : '<div class="card empty">Brak aktywnych pacjentów — dodaj pierwszego w zakładce „Pacjenci”.</div>'}
+      <div class="card"><h2>Rozkład nasilenia PHQ-9</h2><div class="hint">Ostatni wynik każdego pacjenta. Średnia: ${s.avg_phq9 === null ? "—" : s.avg_phq9 + "/27"}.</div><div class="chart-box"><canvas id="g-sev"></canvas></div></div>
+      <div class="card"><h2>Regularność samooceny</h2><div class="hint">Dni z wpisem w ostatnich 7 dniach (średnio ${s.self_assessment_regular_pct === null ? "—" : s.self_assessment_regular_pct + "%"}).</div><div class="chart-box"><canvas id="g-reg"></canvas></div></div>
+      <div class="card"><h2>Ilu pacjentów przesłało dane</h2><div class="hint">Pacjenci z pomiarami danego dnia (z ${gt.patients} aktywnych).</div><div class="chart-box"><canvas id="g-reporting"></canvas></div></div>
+      <div class="card"><h2>Czas ekranu i komunikacja (średnia grupy)</h2><div class="hint">Minuty ekranu (lewa oś) oraz połączenia + SMS (prawa oś).</div><div class="chart-box"><canvas id="g-phone"></canvas></div></div>
+      <div class="card"><h2>Samoocena (średnia grupy)</h2><div class="hint">Skala 0–10, wyżej = lepiej.</div><div class="chart-box"><canvas id="g-mood"></canvas></div></div>
+    </div>` : '<div class="card empty">Brak aktywnych pacjentów — dodaj pierwszego w zakładce „Pacjenci”.</div>'}
     <p class="disclaimer">Panel służy do monitorowania, nie stawia diagnozy. Interpretacja wyników i decyzje kliniczne należą do specjalisty.</p>`;
   $("#group-days").onclick = e => { const b = e.target.closest("[data-d]"); if (b) { groupDays = +b.dataset.d; route(); } };
   $("#content").onclick = e => { const b = e.target.closest("[data-open]"); if (b) location.hash = "#/pacjent/" + encodeURIComponent(b.dataset.open); };
   if (!gt.days.length) return;
-
   const labels = gt.days.map(shortDay), S = gt.series;
-  drawChart("g-activity", { type: "line", data: { labels, datasets: [
-    line("Aktywność ruchowa", S.movement_avg, COLORS[0]), line("Mobilność (GPS)", S.mobility_avg, COLORS[1]),
-    line("Aktywność w pomieszczeniu", S.room_activity_avg, COLORS[2])] }, options: { scales: { y: yPct } } });
   drawChart("g-mood", { type: "line", data: { labels, datasets: [
-    line("Nastrój", S.self_assessment_mood, COLORS[0]), line("Energia", S.self_assessment_energy, COLORS[2]),
-    line("Sen", S.self_assessment_sleep_quality, COLORS[1]), line("Przyjemność (anhedonia)", S.self_assessment_anhedonia, COLORS[3])] },
+    line("Nastrój", S.self_assessment_mood, PAL[0]), line("Energia", S.self_assessment_energy, PAL[2]),
+    line("Sen", S.self_assessment_sleep_quality, PAL[1]), line("Przyjemność", S.self_assessment_anhedonia, PAL[3])] },
     options: { scales: { y: { min: 0, max: 10 } } } });
   drawChart("g-phone", { data: { labels, datasets: [
-    line("Czas ekranu (min)", S.screen_time_minutes_avg, COLORS[0], { type: "line", yAxisID: "y" }),
-    { type: "bar", label: "Połączenia + SMS", data: S.communication_count, backgroundColor: COLORS[2] + "88", yAxisID: "y1" }] },
-    options: { scales: { y: { beginAtZero: true, title: { display: true, text: "min" } },
-                         y1: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false } } } } });
+    line("Czas ekranu (min)", S.screen_time_minutes_avg, PAL[0], { type: "line", yAxisID: "y" }),
+    bar("Połączenia + SMS", S.communication_count, PAL[1] + "88", { yAxisID: "y1" })] },
+    options: { scales: { y: { beginAtZero: true, title: { display: true, text: "min" } }, y1: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false } } } } });
   const phqNames = Object.keys(gt.phq9_by_patient);
   drawChart("g-phq", { type: "line", data: { labels, datasets: phqNames.map((n, i) =>
-    line(n, sparse(gt.days, gt.phq9_by_patient[n], e => e.total_score), COLORS[i % COLORS.length], { spanGaps: true, pointRadius: 4 })) },
+    line(n, sparse(gt.days, gt.phq9_by_patient[n], e => e.total_score), PAL[i % PAL.length], { spanGaps: true, pointRadius: 4 })) },
     options: { scales: { y: { min: 0, max: 27 } } } });
   const sevKeys = Object.keys(s.phq9_severity);
+  const sevCol = { ok: PAL[5], info: PAL[1], warn: PAL[2], danger: PAL[4], gray: PAL[6] };
   drawChart("g-sev", { type: "doughnut", data: { labels: sevKeys, datasets: [{ data: sevKeys.map(k => s.phq9_severity[k]),
-    backgroundColor: sevKeys.map(k => ({ ok: "#2e9e6b", info: "#3b6fb6", warn: "#c9861a", danger: "#d64545", gray: "#b8c4ca" })[sevClass(k)]) }] },
-    options: { interaction: { mode: "nearest" }, cutout: "58%" } });
+    backgroundColor: sevKeys.map(k => sevCol[sevClass(k)]), borderWidth: 0 }] }, options: { interaction: { mode: "nearest" }, cutout: "58%" } });
   drawChart("g-reg", { type: "bar", data: { labels: ov.patients.map(p => p.name || p.id.slice(0, 8)),
-    datasets: [{ label: "Dni z samooceną (7 dni)", data: ov.patients.map(p => p.self_assessment_count_7d), backgroundColor: COLORS[0] }] },
+    datasets: [bar("Dni z samooceną (7 dni)", ov.patients.map(p => p.self_assessment_count_7d), PAL[0])] },
     options: { scales: { y: { min: 0, max: 7, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } } });
-  drawChart("g-reporting", { type: "bar", data: { labels, datasets: [{ label: "Pacjenci z danymi", data: gt.reporting, backgroundColor: COLORS[1] }] },
+  drawChart("g-reporting", { type: "bar", data: { labels, datasets: [bar("Pacjenci z danymi", gt.reporting, PAL[1])] },
     options: { scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, suggestedMax: gt.patients } }, plugins: { legend: { display: false } } } });
 }
 
@@ -482,39 +524,79 @@ async function renderAlerts() {
 
 // ================= SZCZEGÓŁY PACJENTA =================
 let patientDays = 30;
-// Kafel: [etykieta, pole, sufiks, (opcjonalnie) pole średniego czasu rozmowy]
-// Wartość główna = typowa wartość z 7 dni (na dobę), strzałka = zmiana względem WŁASNEJ normy pacjenta,
-// "dziś" = od północy (czas lokalny). Wszystko przeliczane przez serwer co godzinę.
-const TILES = [
-  ["Aktywność telefonu", "phone_activity", "%"], ["Czas korzystania z telefonu", "screen_time_minutes", " min/dobę"],
-  ["Odblokowania telefonu", "unlocks", " /dobę"], ["Używanie aplikacji", "app_usage", "%"],
-  ["Aktywność ruchowa", "movement", "%"], ["Mobilność (GPS)", "mobility", "%"],
-  ["Aktywność w pomieszczeniu", "room_activity", "%"],
-  ["Rozmowy przychodzące", "calls_in", " /dobę", "calls_in_avg_minutes"], ["Rozmowy wychodzące", "calls_out", " /dobę", "calls_out_avg_minutes"],
-  ["Nieodebrane", "calls_missed", " /dobę"], ["Odrzucone", "calls_rejected", " /dobę"], ["SMS wysłane", "sms", " /dobę"],
-  ["Czas: społeczności", "category_social_minutes", " min/dobę"], ["Czas: zakupy", "category_shopping_minutes", " min/dobę"],
-  ["Czas: system", "category_system_minutes", " min/dobę"], ["Czas: produktywność", "category_productivity_minutes", " min/dobę"],
-  ["Czas: inne aplikacje", "category_other_minutes", " min/dobę"],
+// [etykieta, metryka, jednostka, (opc.) metryka średniego czasu rozmowy]. Wartość = typowa doba z 7 dni, całkowite.
+const SEGMENTS = [
+  ["Telefon", [
+    ["Czas korzystania z telefonu", "screen_time_minutes", "min/dobę"], ["Odblokowania telefonu", "unlocks", "/dobę"],
+    ["Używanie aplikacji", "app_minutes", "min/dobę"], ["Ekran bez aplikacji", "screen_no_app_minutes", "min/dobę"]]],
+  ["Połączenia i SMS", [
+    ["Rozmowy przychodzące", "calls_in", "/dobę", "calls_in_avg_minutes"], ["Rozmowy wychodzące", "calls_out", "/dobę", "calls_out_avg_minutes"],
+    ["Nieodebrane", "calls_missed", "/dobę"], ["Odrzucone", "calls_rejected", "/dobę"],
+    ["SMS wysłane", "sms", "/dobę"], ["SMS odebrane", "sms_received", "/dobę"]]],
+  ["Kategorie aplikacji (czas)", [
+    ["Społeczności", "category_social_minutes", "min/dobę"], ["Komunikatory", "category_messaging_minutes", "min/dobę"],
+    ["Rozrywka", "category_entertainment_minutes", "min/dobę"], ["Gry", "category_games_minutes", "min/dobę"],
+    ["Zakupy", "category_shopping_minutes", "min/dobę"], ["Produktywność", "category_productivity_minutes", "min/dobę"],
+    ["Finanse", "category_finance_minutes", "min/dobę"], ["Zdrowie", "category_health_minutes", "min/dobę"],
+    ["Nawigacja", "category_navigation_minutes", "min/dobę"], ["Przeglądarka", "category_browser_minutes", "min/dobę"],
+    ["Nauka", "category_learning_minutes", "min/dobę"], ["System", "category_system_minutes", "min/dobę"],
+    ["Inne", "category_other_minutes", "min/dobę"]]],
 ];
-function tile(label, avg, pct, suffix, today, extra) {
-  const trend = pct === null || pct === undefined ? "brak porównania (zbiera się norma)"
-    : pct > 0.5 ? "▲ +" + num(pct) + "% vs norma" : pct < -0.5 ? "▼ " + num(pct) + "% vs norma" : "— bez zmian vs norma";
-  const unit = suffix.replace(/ ?\/dobę$/, "").trim();
-  const sub = [extra, today === null || today === undefined ? null : "dziś: " + num(today) + (unit ? " " + esc(unit.replace("min/dobę", "min")) : "")].filter(Boolean).join(" · ");
+const CAT_NAMES = { category_social_minutes: "Społeczności", category_messaging_minutes: "Komunikatory", category_entertainment_minutes: "Rozrywka",
+  category_games_minutes: "Gry", category_shopping_minutes: "Zakupy", category_productivity_minutes: "Produktywność", category_finance_minutes: "Finanse",
+  category_health_minutes: "Zdrowie", category_navigation_minutes: "Nawigacja", category_browser_minutes: "Przeglądarka", category_learning_minutes: "Nauka",
+  category_system_minutes: "System", category_other_minutes: "Inne" };
+
+function tile(d, [label, key, unit, durKey]) {
+  const avg = d[key + "_avg"], pct = d[key + "_pct"], today = d[key + "_today"];
+  if ((avg === null || avg === undefined) && (today === null || today === undefined)) return "";
+  let trend;
+  if (pct === null || pct === undefined) trend = `<span class="trend na">zbiera się norma</span>`;
+  else trend = pctChip(pct);
+  const sub = [durKey && d[durKey + "_avg"] != null ? "śr. rozmowa " + num(d[durKey + "_avg"]) + " min" : null,
+               today === null || today === undefined ? null : "dziś: " + int(today)].filter(Boolean).join(" · ");
   return `<div class="tile"><div class="t-lbl">${esc(label)}</div>
-    <div class="t-val">${avg === null || avg === undefined ? '<small>brak danych</small>' : num(avg) + "<small>" + esc(suffix) + "</small>"}</div>
-    ${sub ? `<div class="t-trend">${sub}</div>` : ""}
-    <div class="t-trend">${trend}</div></div>`;
+    <div class="t-val">${avg === null || avg === undefined ? "<small>brak danych</small>" : int(avg) + "<small> " + esc(unit) + "</small>"}</div>
+    ${sub ? `<div class="t-sub">${sub}</div>` : ""}${trend}</div>`;
+}
+
+const VERDICTS = { ok: ["ok", "Dane dochodzą"], opoznione: ["warn", "Dane opóźnione"], usluga_nie_zbiera: ["warn", "Telefon żyje, ale nie przysyła pomiarów"],
+  brak_sygnalu: ["danger", "Brak sygnału z telefonu"], brak_danych: ["gray", "Brak danych"] };
+function healthCard(h, id) {
+  if (!h || !h.verdict) return "";
+  const [cls, txt] = VERDICTS[h.verdict] || ["gray", h.verdict];
+  const dev = h.device || {};
+  const miss = h.missing_hours_24h || [];
+  return `<div class="card" id="zdrowie"><h2>Zdrowie danych</h2><div class="hint">Czy telefon pacjenta przysyła pomiary — odróżnia brak aktywności od braku danych.</div>
+    <span class="chip ${cls}">${esc(txt)}</span>
+    <div class="kv" style="margin-top:12px"><span class="muted">Ostatni pomiar</span><span>${h.last_sync_age_h == null ? "—" : hoursText(h.last_sync_age_h)}</span></div>
+    <div class="kv"><span class="muted">Ostatni sygnał (heartbeat)</span><span>${h.last_heartbeat_age_h == null ? "—" : hoursText(h.last_heartbeat_age_h)}</span></div>
+    <div class="kv"><span class="muted">Pokrycie dziś / 7 dni</span><span>${num(h.coverage_today_h)} h / ${int(h.coverage_7d_pct)}%</span></div>
+    <div class="kv"><span class="muted">Brakujące godziny (24 h)</span><span>${miss.length ? miss.length + " (" + esc(miss.slice(0, 6).join(", ")) + (miss.length > 6 ? "…" : "") + ")" : "brak"}</span></div>
+    <div class="kv"><span class="muted">Podejrzane okna ekranu (7 dni)</span><span>${int(h.suspect_windows_7d)}</span></div>
+    <div class="kv"><span class="muted">Wersja aplikacji</span><span>${esc(h.app_version || "—")}</span></div>
+    ${Object.keys(dev).length ? `<div class="kv"><span class="muted">Telefon</span><span>${esc(Object.entries(dev).map(([k, v]) => k + ": " + v).join(" · ").slice(0, 160))}</span></div>` : ""}</div>`;
+}
+
+function weekView(sw) {
+  const rows = [["Nastrój", "mood"], ["Energia", "energy"], ["Sen", "sleep"], ["Przyjemność", "anhedonia"]];
+  const cell = v => v === null || v === undefined ? '<div class="cell none">—</div>' : `<div class="cell">${Math.round(v)}</div>`;
+  return `<div class="week-grid"><div></div>${sw.days.map(x => `<div class="h">${dow(x.d)}<br>${shortDay(x.d)}</div>`).join("")}<div class="h">śr.</div>
+    ${rows.map(([l, k]) => `<div style="font-weight:700">${l}</div>${sw.days.map(x => cell(x[k])).join("")}<div class="cell" style="background:var(--primary-soft)">${sw.mean[k] == null ? "—" : Math.round(sw.mean[k])}</div>`).join("")}</div>`;
 }
 
 async function renderPatient(id) {
-  const [det, tr] = await Promise.all([api("/patients/" + encodeURIComponent(id)), api("/patients/" + encodeURIComponent(id) + "/trends?days=" + patientDays)]);
-  const d = det.data, ch = det.change, sa = d.self_assessment, ph = d.last_phq9, md = d.last_madrs;
+  const q = encodeURIComponent(id);
+  const [det, tr, se, rh] = await Promise.all([api("/patients/" + q), api("/patients/" + q + "/trends?days=" + patientDays),
+    api("/patients/" + q + "/series?days=" + patientDays), api("/patients/" + q + "/rhythm")]);
+  const d = det.data, ch = det.change, ph = d.last_phq9, md = d.last_madrs;
   const name = d.name || "Pacjent " + id.slice(0, 8);
-  const saBar = (lbl, v) => `<div class="kv"><span>${lbl}</span><b>${v}/10</b></div><div class="bar"><span style="width:${v * 10}%"></span></div>`;
   const cdText = !ch ? "brak danych" : ch.insufficient_data ? `Zbiera się wzorzec (${ch.baseline_days_used} z min. 5 dni danych)`
     : ch.flagged ? "Wykryta trwała zmiana od " + fmtDate(ch.flagged_since) : "Brak wykrytych zmian";
   const cdClass = !ch || ch.insufficient_data ? "gray" : ch.flagged ? "warn" : "ok";
+  const k = rh.kpis || {};
+  const shift = k.centre && k.centre.shift_min != null ? (k.centre.shift_min > 0 ? "+" : "") + (k.centre.shift_min / 60).toFixed(1).replace(".", ",") + " h" : "—";
+  const methodName = ({ own_norm: "własna norma pacjenta", day_vs_mean: "odchylenie od średniej dziennej", custom: "własny model" })[d.trend_method] || d.trend_method;
   $("#content").innerHTML = `
     <button class="back" id="back">← Wszyscy pacjenci</button>
     <div class="page-head"><div><h1>${esc(name)}</h1>
@@ -531,100 +613,158 @@ async function renderPatient(id) {
         <button class="btn secondary small" id="a-clear">Podjęto działania</button></div>` : ""}
     ${ch && ch.disappeared ? `<div class="banner warn"><div><b>Brak kontaktu z pacjentem</b>Ostatnia synchronizacja: ${hoursText(ch.hours_since_last_sync)}.</div></div>` : ""}
 
-    <div class="section-title"><h2>Zachowanie pacjenta</h2><span class="muted">typowa wartość z 7 dni (na dobę) i zmiana % (metoda: ${({own_norm:'własna norma pacjenta',day_vs_mean:'odchylenie od średniej dziennej',custom:'własny model'})[d.trend_method] || d.trend_method} — zmienisz w Ustawieniach); „dziś” = od północy${d.stats_computed_at ? " · liczone " + fmtDateTime(d.stats_computed_at) : ""}</span></div>
-    <div class="grid tiles">${TILES.map(([l, k, s, dk]) => tile(l, d[k + "_avg"], d[k + "_pct"], s, d[k + "_today"],
-      dk && d[dk + "_avg"] != null ? "śr. czas rozmowy " + num(d[dk + "_avg"]) + " min" + (d[dk + "_pct"] == null ? "" : " (" + (d[dk + "_pct"] >= 0 ? "+" : "") + num(d[dk + "_pct"], 0) + "%)") : null)).join("")}</div>
+    <div class="card blue" style="margin-bottom:16px">
+      <div class="section-title" style="margin-top:0"><h2>Zachowanie pacjenta</h2><span class="muted" style="font-size:12px">typowa doba z 7 dni · zmiana vs własna norma (${esc(methodName)}) · ±20% = poza normą · „dziś” od północy${d.stats_computed_at ? " · liczone " + fmtDateTime(d.stats_computed_at) : ""}</span></div>
+      ${SEGMENTS.map(([title, defs]) => { const t = defs.map(x => tile(d, x)).join(""); return t ? `<div class="seg"><h3>${title}</h3><div class="grid tiles">${t}</div></div>` : ""; }).join("")}
+    </div>
 
     <div class="section-title"><h2>Kwestionariusze i ocena</h2></div>
-    <div class="grid three">
-      <div class="card"><h2>Samoocena</h2><div class="hint">${sa ? "Ostatni wpis: " + fmtDateTime(sa.timestamp) : "Brak wpisów"} · wypełniono ${d.self_assessment_count_7d}/7 dni</div>
-        ${sa ? saBar("Nastrój", sa.mood) + saBar("Energia", sa.energy) + saBar("Jakość snu", sa.sleep_quality) + saBar("Przyjemność (anhedonia)", sa.anhedonia) : '<div class="muted">brak danych</div>'}</div>
+    <div class="grid" style="grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)">
+      <div class="card"><h2>Samoocena — ostatnie 7 dni</h2><div class="hint">Wypełniono ${det.self_week.filled}/7 dni · skala 0–10, wyżej = lepiej</div>${weekView(det.self_week)}</div>
       <div class="card"><h2>PHQ-9</h2><div class="hint">${ph ? "Ostatni wynik: " + fmtDateTime(ph.timestamp) : "Brak wyniku"}${d.phq9_due ? " · czas na nowy" : ""}</div>
         ${ph ? `<div class="big">${ph.total_score}<small> /27</small></div><span class="chip ${sevClass(ph.severity)}">${esc(ph.severity)}</span>
           ${ph.safety_flag ? ` <span class="chip ${ph.safety_reviewed ? "ok" : "danger"}">${ph.safety_reviewed ? "flaga oceniona" : "wymaga oceny klinicznej"}</span>` : ""}` : '<div class="muted">brak danych</div>'}</div>
       <div class="card"><h2>MADRS</h2><div class="hint">${md ? (md.occasion ? esc(md.occasion) + " · " : "") + fmtDateTime(md.timestamp) : "Brak oceny"}</div>
         ${md ? `<div class="big">${md.total_score}<small> /60</small></div><span class="chip ${sevClass(md.severity)}">${esc(md.severity)}</span>` : '<div class="muted">brak danych — wprowadź ocenę przyciskiem u góry</div>'}</div>
+    </div>
+
+    <div class="section-title"><h2>Model i rytm</h2></div>
+    <div class="grid three">
       <div class="card"><h2>Model wykrywania zmian</h2><div class="hint">Porównanie wyłącznie z własną historią pacjenta.</div>
         <span class="chip ${cdClass}">${esc(cdText)}</span>
-        <div class="kv" style="margin-top:12px"><span class="muted">Rytm dobowy</span><span>${d.circadian_computed_at ? (d.circadian_shifted ? "przesunięty" : "bez przesunięcia") + " (" + num(d.circadian_deviation_pct, 0) + "% odchylenia)" : "brak danych"}</span></div>
-        <div class="kv"><span class="muted">Opiekunowie</span><span>${det.caregivers.current}/${det.caregivers.slots}</span></div>
+        <div class="kv" style="margin-top:12px"><span class="muted">Opiekunowie</span><span>${det.caregivers.current}/${det.caregivers.slots}</span></div>
         <div class="kv"><span class="muted">Ostatnia podjęta akcja</span><span>${d.last_action_at ? fmtDateTime(d.last_action_at) : "—"}</span></div></div>
-      <div class="card" style="grid-column: span 2"><h2>Historia PHQ-9 i MADRS</h2><div class="hint">Ostatnie wpisy.</div>
-        <table class="mini-table"><thead><tr><th>Data</th><th>Skala</th><th>Wynik</th><th>Nasilenie</th><th>Uwagi</th></tr></thead><tbody>
-        ${[...det.phq9_history.map(e => ({ t: e.timestamp, k: "PHQ-9", s: e.total_score + "/27", v: e.severity, n: e.safety_flag ? (e.safety_reviewed ? "flaga oceniona" : "wymaga oceny") : "" })),
-           ...det.madrs_history.map(e => ({ t: e.timestamp, k: "MADRS", s: e.total_score + "/60", v: e.severity, n: [e.occasion, e.safety_flag ? "myśli samobójcze > 0" : ""].filter(Boolean).join(" · ") }))]
-          .sort((a, b) => b.t.localeCompare(a.t)).slice(0, 10)
-          .map(r => `<tr><td>${fmtDate(r.t)}</td><td>${r.k}</td><td>${r.s}</td><td><span class="chip ${sevClass(r.v)}">${esc(r.v)}</span></td><td class="muted">${esc(r.n)}</td></tr>`).join("") ||
-          '<tr><td colspan="5" class="muted">brak wpisów</td></tr>'}
-        </tbody></table></div>
+      <div class="card" style="grid-column: span 2"><div class="section-title" style="margin:0 0 4px"><h2>Rytm dobowy</h2><a href="#/rytm/${q}" class="btn secondary small" style="text-decoration:none">Więcej informacji →</a></div>
+        <div class="hint">Aktywność telefonu wg godziny doby: ostatnie 7 dni vs norma z 28 dni wcześniej.</div>
+        ${rh.enough_data ? `<div class="hl-row" style="margin-bottom:6px"><span class="chip ${rh.profile_shifted ? "warn" : "ok"}">${rh.profile_shifted ? "profil przesunięty" : "profil w normie"}${rh.profile_deviation_pct != null ? " · odchylenie " + int(rh.profile_deviation_pct) + "%" : ""}</span><span class="muted">przesunięcie środka aktywności: <b>${shift}</b></span></div>
+        <div class="chart-box short"><canvas id="c-rhythm-mini"></canvas></div>` : '<div class="muted">Zbiera się profil — potrzeba kilku dni danych w obu okresach.</div>'}</div>
+      ${healthCard(d.health, id)}
     </div>
+
+    <div class="card" style="margin-top:16px"><h2>Historia PHQ-9 i MADRS</h2><div class="hint">Ostatnie wpisy.</div>
+      <table class="mini-table"><thead><tr><th>Data</th><th>Skala</th><th>Wynik</th><th>Nasilenie</th><th>Uwagi</th></tr></thead><tbody>
+      ${[...det.phq9_history.map(e => ({ t: e.timestamp, k: "PHQ-9", s: e.total_score + "/27", v: e.severity, n: e.safety_flag ? (e.safety_reviewed ? "flaga oceniona" : "wymaga oceny") : "" })),
+         ...det.madrs_history.map(e => ({ t: e.timestamp, k: "MADRS", s: e.total_score + "/60", v: e.severity, n: [e.occasion, e.safety_flag ? "myśli samobójcze > 0" : ""].filter(Boolean).join(" · ") }))]
+        .sort((a, b) => b.t.localeCompare(a.t)).slice(0, 10)
+        .map(r => `<tr><td>${fmtDate(r.t)}</td><td>${r.k}</td><td>${r.s}</td><td><span class="chip ${sevClass(r.v)}">${esc(r.v)}</span></td><td class="muted">${esc(r.n)}</td></tr>`).join("") ||
+        '<tr><td colspan="5" class="muted">brak wpisów</td></tr>'}
+      </tbody></table></div>
 
     <div class="section-title"><h2>Wykresy pacjenta</h2>
       <div class="tabs" id="p-days">${[14, 30, 90].map(x => `<button data-d="${x}" class="${x === patientDays ? "active" : ""}">${x} dni</button>`).join("")}</div></div>
-    <div class="card" style="margin-bottom:16px"><h2>Dane cyfrowe a kwestionariusze (nałożone)</h2>
-      <div class="hint">Ruch, mobilność i nastrój w skali 0–100%; wyniki PHQ-9 i MADRS jako punkty (% skali). Przerwa w linii = brak danych, nie zero.</div>
+    <div class="card" style="margin-bottom:16px"><h2>Dane cyfrowe a kwestionariusze</h2>
+      <div class="hint">Czas ekranu jako % własnego maksimum z okresu, nastrój ×10, wyniki PHQ-9 i MADRS jako punkty (% skali). Przerwa w linii = brak danych, nie zero.</div>
       <div class="chart-box tall"><canvas id="c-overlay"></canvas></div></div>
     <div class="grid two">
-      <div class="card"><h2>Aktywność</h2><div class="hint">Ruch (żyroskop), mobilność (GPS), aktywność w pomieszczeniu — 0–100%.</div><div class="chart-box"><canvas id="c-activity"></canvas></div></div>
-      <div class="card"><h2>Czas korzystania z telefonu</h2><div class="hint">Minuty ekranu; przerywana linia = średnia pacjenta z tego okna.</div><div class="chart-box"><canvas id="c-screen"></canvas></div></div>
-      <div class="card"><h2>Komunikacja</h2><div class="hint">Połączenia + SMS dziennie; przerywana linia = średnia.</div><div class="chart-box"><canvas id="c-comm"></canvas></div></div>
-      <div class="card"><h2>Samoocena</h2><div class="hint">Skala 0–10, wyżej = lepiej.</div><div class="chart-box"><canvas id="c-self"></canvas></div></div>
+      <div class="card"><h2>Połączenia</h2><div class="hint">Dziennie: przychodzące, wychodzące, nieodebrane.</div><div class="chart-box"><canvas id="c-calls"></canvas></div></div>
+      <div class="card"><h2>SMS</h2><div class="hint">Dziennie: wysłane i odebrane.</div><div class="chart-box"><canvas id="c-sms"></canvas></div></div>
+      <div class="card"><h2>Czas korzystania z telefonu</h2><div class="hint">Minuty ekranu; przerywana linia = średnia z okresu. Dni z niskim pokryciem pomiarów mogą być zaniżone.</div><div class="chart-box"><canvas id="c-screen"></canvas></div></div>
+      <div class="card"><h2>Kategorie aplikacji</h2><div class="hint">Minuty dziennie, w tym „ekran bez aplikacji” (blokada, powiadomienia).</div><div class="chart-box"><canvas id="c-cats"></canvas></div></div>
       <div class="card"><h2>PHQ-9 i MADRS w czasie</h2><div class="hint">PHQ-9 (0–27, lewa oś), MADRS (0–60, prawa oś).</div><div class="chart-box"><canvas id="c-quest"></canvas></div></div>
-      <div class="card"><h2>Wynik modelu wykrywania zmian</h2><div class="hint">Odchylenie od własnego wzorca; przerywana linia = próg alertu (${ch ? ch.threshold : "—"}).</div><div class="chart-box"><canvas id="c-change"></canvas></div></div>
+      <div class="card" style="grid-column: 1 / -1"><h2>Wynik modelu wykrywania zmian</h2><div class="hint">Odchylenie od własnego wzorca; przerywana linia = próg alertu (${ch ? ch.threshold : "—"}).</div><div class="chart-box"><canvas id="c-change"></canvas></div></div>
     </div>
     <p class="disclaimer">Dane mają charakter pomocniczy i nie stanowią diagnozy. Zbierane są wyłącznie metadane — bez treści wiadomości, nagrań i dokładnych tras GPS.</p>`;
 
-  const c = $("#content");
   $("#back").onclick = () => { location.hash = "#/pacjenci"; };
   $("#p-days").onclick = e => { const b = e.target.closest("[data-d]"); if (b) { patientDays = +b.dataset.d; route(); } };
   $("#a-contact").onclick = async () => {
     if (!confirm("Czy na pewno chcesz zainicjować kontakt z tym pacjentem? Pacjent dostanie powiadomienie.")) return;
-    try { await api("/patients/" + encodeURIComponent(id) + "/contact", "POST", {}); toast("Wysłano prośbę o kontakt."); } catch (e) { toast(e.message); }
+    try { await api("/patients/" + q + "/contact", "POST", {}); toast("Wysłano prośbę o kontakt."); } catch (e) { toast(e.message); }
   };
   $("#a-madrs").onclick = () => openMadrs(id, name);
   $("#a-edit").onclick = () => openEdit(id, d.name, det.caregivers.slots);
   if ($("#a-review")) $("#a-review").onclick = async e => {
     if (!confirm("Potwierdzasz, że dokonano oceny klinicznej po tym wyniku?")) return;
-    try { await api("/patients/" + encodeURIComponent(id) + "/phq9/" + e.target.dataset.entry + "/review", "POST", {}); toast("Oznaczono jako ocenione."); route(); } catch (x) { toast(x.message); }
+    try { await api("/patients/" + q + "/phq9/" + e.target.dataset.entry + "/review", "POST", {}); toast("Oznaczono jako ocenione."); route(); } catch (x) { toast(x.message); }
   };
   if ($("#a-clear")) $("#a-clear").onclick = async () => {
     if (!confirm("Czy wobec tego pacjenta podjęto już wymagane działania?")) return;
-    try { await api("/patients/" + encodeURIComponent(id) + "/clear-flag", "POST", {}); toast("Zapisano."); route(); } catch (x) { toast(x.message); }
+    try { await api("/patients/" + q + "/clear-flag", "POST", {}); toast("Zapisano."); route(); } catch (x) { toast(x.message); }
   };
 
   // --- wykresy ---
-  const labels = tr.days.map(shortDay), n = labels.length;
+  if (rh.enough_data) rhythmChart("c-rhythm-mini", rh, true);
+  const M = se.m, labels = se.days.map(shortDay), n = labels.length;
+  const pct = arr => { const mx = scaleMax(arr); return arr.map(v => v === null ? null : Math.round(v / mx * 100)); };
   const mood10 = tr.self_assessment_mood.map(v => v === null ? null : v * 10);
+  const tl = tr.days;     // /trends używa tej samej osi dni (doby lokalne)
+  const align = arr => se.days.map(day => { const i = tl.indexOf(day); return i >= 0 ? arr[i] : null; });
   drawChart("c-overlay", { type: "line", data: { labels, datasets: [
-    line("Ruch", tr.movement_avg, COLORS[0]), line("Mobilność GPS", tr.mobility_avg, COLORS[1]), line("Nastrój (×10)", mood10, COLORS[2]),
-    line("PHQ-9 (% skali)", sparse(tr.days, tr.phq9, e => e.total_score / 27 * 100), COLORS[4], { showLine: false, pointRadius: 6, pointStyle: "rectRot" }),
-    line("MADRS (% skali)", sparse(tr.days, tr.madrs, e => e.total_score / 60 * 100), COLORS[3], { showLine: false, pointRadius: 6, pointStyle: "triangle" })] },
-    options: { scales: { y: yPct } } });
-  drawChart("c-activity", { type: "line", data: { labels, datasets: [
-    line("Ruch", tr.movement_avg, COLORS[0]), line("Mobilność GPS", tr.mobility_avg, COLORS[1]), line("W pomieszczeniu", tr.room_activity_avg, COLORS[2])] },
-    options: { scales: { y: yPct } } });
-  drawChart("c-screen", { type: "line", data: { labels, datasets: [
-    line("Czas ekranu (min)", tr.screen_time_minutes_avg, COLORS[0]), refLine("Średnia pacjenta", mean(tr.screen_time_minutes_avg), n)] },
+    line("Czas ekranu (% max)", pct(M.screen_time_minutes), PAL[0]),
+    line("Nastrój (×10)", align(mood10), PAL[2]),
+    line("PHQ-9 (% skali)", align(sparse(tl, tr.phq9, e => e.total_score / 27 * 100)), PAL[4], { showLine: false, pointRadius: 6, pointStyle: "rectRot" }),
+    line("MADRS (% skali)", align(sparse(tl, tr.madrs, e => e.total_score / 60 * 100)), PAL[3], { showLine: false, pointRadius: 6, pointStyle: "triangle" })] },
+    options: { scales: { y: { min: 0, max: 100, title: { display: true, text: "%" } } } } });
+  drawChart("c-calls", { data: { labels, datasets: [
+    bar("Przychodzące", M.calls_in, PAL[0]), bar("Wychodzące", M.calls_out, PAL[1]), bar("Nieodebrane", M.calls_missed, PAL[4])] },
+    options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } });
+  drawChart("c-sms", { data: { labels, datasets: [bar("Wysłane", M.sms, PAL[0]), bar("Odebrane", M.sms_received, PAL[1])] },
+    options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+  drawChart("c-screen", { data: { labels, datasets: [
+    line("Czas ekranu (min)", M.screen_time_minutes, PAL[0], { type: "line", fill: true }), refLine("Średnia z okresu", mean(M.screen_time_minutes), n)] },
     options: { scales: { y: { beginAtZero: true } } } });
-  drawChart("c-comm", { data: { labels, datasets: [
-    { type: "bar", label: "Połączenia + SMS", data: tr.communication_count, backgroundColor: COLORS[2] + "99" },
-    Object.assign(refLine("Średnia pacjenta", mean(tr.communication_count), n), { type: "line" })] },
-    options: { scales: { y: { beginAtZero: true } } } });
-  drawChart("c-self", { type: "line", data: { labels, datasets: [
-    line("Nastrój", tr.self_assessment_mood, COLORS[0]), line("Energia", tr.self_assessment_energy, COLORS[2]),
-    line("Sen", tr.self_assessment_sleep_quality, COLORS[1]), line("Przyjemność", tr.self_assessment_anhedonia, COLORS[3])] },
-    options: { scales: { y: { min: 0, max: 10 } } } });
-  drawChart("c-quest", { type: "line", data: { labels, datasets: [
-    line("PHQ-9", sparse(tr.days, tr.phq9, e => e.total_score), COLORS[4], { spanGaps: true, pointRadius: 5, yAxisID: "y" }),
-    line("MADRS", sparse(tr.days, tr.madrs, e => e.total_score), COLORS[3], { spanGaps: true, pointRadius: 5, yAxisID: "y1" })] },
+  const catSets = Object.keys(CAT_NAMES).filter(c => M[c].some(v => v)).map((c, i) => bar(CAT_NAMES[c], M[c], PAL[i % PAL.length] + "cc"));
+  if (M.screen_no_app_minutes.some(v => v)) catSets.push(bar("Ekran bez aplikacji", M.screen_no_app_minutes, PAL[6] + "99"));
+  drawChart("c-cats", { data: { labels, datasets: catSets.length ? catSets : [bar("brak danych o kategoriach", M.screen_time_minutes.map(() => null), PAL[6])] },
+    options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
+  drawChart("c-quest", { type: "line", data: { labels: tl.map(shortDay), datasets: [
+    line("PHQ-9", sparse(tl, tr.phq9, e => e.total_score), PAL[4], { spanGaps: true, pointRadius: 5, yAxisID: "y" }),
+    line("MADRS", sparse(tl, tr.madrs, e => e.total_score), PAL[3], { spanGaps: true, pointRadius: 5, yAxisID: "y1" })] },
     options: { scales: { y: { min: 0, max: 27, title: { display: true, text: "PHQ-9" } },
                          y1: { min: 0, max: 60, position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "MADRS" } } } } });
   if (ch && ch.days) {
     const cdDays = ch.days.slice(-Math.min(ch.days.length, patientDays));
     drawChart("c-change", { type: "line", data: { labels: cdDays.map(x => shortDay(x.date)), datasets: [
-      line("Wynik odchylenia", cdDays.map(x => x.score), COLORS[0]), refLine("Próg alertu", ch.threshold, cdDays.length, COLORS[4])] },
+      line("Wynik odchylenia", cdDays.map(x => x.score), PAL[0]), refLine("Próg alertu", ch.threshold, cdDays.length, PAL[4])] },
       options: { scales: { y: { beginAtZero: true } } } });
   }
+}
+
+// ================= RYTM DOBOWY =================
+function rhythmChart(canvasId, rh, mini) {
+  const hrs = Array.from({ length: 24 }, (_, h) => h + ":00");
+  drawChart(canvasId, { type: "line", data: { labels: hrs, datasets: [
+    line("Norma (28 dni wcześniej)", rh.base, PAL[6], { borderDash: [5, 4], pointRadius: 0, fill: false }),
+    line("Ostatnie 7 dni", rh.recent, PAL[0], { fill: true, pointRadius: mini ? 0 : 2 })] },
+    options: { scales: { y: { beginAtZero: true, title: { display: !mini, text: "odblokowania / godz." } }, x: { ticks: { maxTicksLimit: mini ? 8 : 24 } } } } });
+}
+function hhFmt(h) { return h === null || h === undefined ? "—" : h + ":00"; }
+function quietFmt(q) { return q ? q.start + ":00 – " + q.end + ":00 (" + q.hours + " h)" : "—"; }
+function shiftFmt(m) { return m == null ? "—" : (m > 0 ? "+" : m < 0 ? "−" : "") + Math.floor(Math.abs(m) / 60) + " h " + String(Math.abs(m) % 60).padStart(2, "0") + " min"; }
+
+async function renderRhythm(id) {
+  const q = encodeURIComponent(id);
+  const [rh, det] = await Promise.all([api("/patients/" + q + "/rhythm"), api("/patients/" + q)]);
+  const k = rh.kpis, name = det.data.name || "Pacjent " + id.slice(0, 8);
+  const mx = Math.max(0.01, ...rh.heat.flatMap(r => r.v.filter(v => v !== null)));
+  const hex = (c) => c;
+  $("#content").innerHTML = `
+    <button class="back" id="back">← ${esc(name)}</button>
+    <div class="page-head"><div><h1>Rytm dobowy</h1><div class="sub">${esc(name)} · aktywność telefonu (odblokowania na godzinę pokrytą pomiarem) wg godziny doby lokalnej</div></div>
+      <span class="chip ${rh.profile_shifted ? "warn" : rh.enough_data ? "ok" : "gray"}">${!rh.enough_data ? "zbiera się profil" : rh.profile_shifted ? "profil przesunięty" : "profil w normie"}${rh.profile_deviation_pct != null ? " · odchylenie " + int(rh.profile_deviation_pct) + "%" : ""}</span></div>
+    ${rh.enough_data ? `
+    <div class="rk">
+      <div><div class="l">Przesunięcie rytmu</div><div class="v">${shiftFmt(k.centre.shift_min)}</div></div>
+      <div><div class="l">Środek aktywności</div><div class="v">${k.centre.recent || "—"} <small class="muted" style="font-size:12px">norma ${k.centre.base || "—"}</small></div></div>
+      <div><div class="l">Aktywność nocna 0–6 (min ekranu/noc)</div><div class="v">${int(k.night_screen_min.recent)} <small class="muted" style="font-size:12px">norma ${int(k.night_screen_min.base)}</small></div></div>
+      <div><div class="l">Okno nocnego spokoju</div><div class="v" style="font-size:16px">${quietFmt(k.quiet.recent)}</div><div class="muted" style="font-size:11.5px">norma ${quietFmt(k.quiet.base)}</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px"><h2>Profil dobowy: ostatnie 7 dni vs norma</h2><div class="hint">Przerwa = godzina bez wystarczającego pokrycia pomiarem (brak danych, nie zero).</div><div class="chart-box tall"><canvas id="c-rhythm"></canvas></div></div>
+    <div class="card" style="margin-bottom:16px"><h2>Mapa aktywności — ostatnie 14 dni</h2><div class="hint">Ciemniej = więcej odblokowań na godzinę. Puste pole = brak danych.</div>
+      <div class="heat"><div></div>${Array.from({ length: 24 }, (_, h) => `<div class="hh">${h}</div>`).join("")}
+      ${rh.heat.map(r => `<div class="lab" style="white-space:nowrap">${shortDay(r.d)} ${dow(r.d)}</div>${r.v.map((v, h) => v === null ? `<div class="hc" title="${shortDay(r.d)} ${h}:00 — brak danych" style="opacity:.35"></div>`
+        : `<div class="hc" title="${shortDay(r.d)} ${h}:00 — ${v} odbl./godz." style="background:color-mix(in srgb, var(--heat1) ${Math.round(8 + 92 * v / mx)}%, var(--heat0))"></div>`).join("")}`).join("")}</div></div>
+    <div class="card"><h2>Co się zmieniło</h2><div class="hint">Ostatnie 7 dni względem normy tego pacjenta.</div>
+      <table class="mini-table"><thead><tr><th>Wskaźnik</th><th>Norma</th><th>Ostatnie 7 dni</th></tr></thead><tbody>
+        <tr><td>Środek aktywności</td><td>${k.centre.base || "—"}</td><td>${k.centre.recent || "—"}</td></tr>
+        <tr><td>Pierwsza aktywność dnia</td><td>${hhFmt(k.first.base)}</td><td>${hhFmt(k.first.recent)}</td></tr>
+        <tr><td>Koniec aktywności dnia</td><td>${hhFmt(k.last.base)}</td><td>${hhFmt(k.last.recent)}</td></tr>
+        <tr><td>Aktywność nocna 0–6 (min ekranu)</td><td>${int(k.night_screen_min.base)}</td><td>${int(k.night_screen_min.recent)}</td></tr>
+        <tr><td>Okno nocnego spokoju</td><td>${quietFmt(k.quiet.base)}</td><td>${quietFmt(k.quiet.recent)}</td></tr>
+      </tbody></table></div>` : '<div class="card empty">Za mało danych, by policzyć rytm — potrzebne są pomiary z ostatnich 7 dni oraz z poprzednich tygodni.</div>'}
+    <p class="disclaimer">Rytm dobowy to wskaźnik pomocniczy oparty o aktywność telefonu — nie jest pomiarem snu ani diagnozą.</p>`;
+  $("#back").onclick = () => { location.hash = "#/pacjent/" + q; };
+  if (rh.enough_data) rhythmChart("c-rhythm", rh, false);
 }
 
 // ================= MODALE =================
@@ -745,6 +885,7 @@ async function renderSettings() {
 
 // ================= start =================
 (async function init() {
+  applyTheme(currentTheme());
   try { me = await api("/me"); afterAuth(); } catch (e) { showLogin(); }
 })();
 </script>

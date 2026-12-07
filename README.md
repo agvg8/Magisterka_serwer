@@ -324,3 +324,61 @@ bezpieczeństwa (specjalista + opiekunowie), zmiana zachowania / brak kontaktu (
 prośba opiekuna, kontakt od specjalisty do pacjenta. Konfiguracja:
 `FIREBASE_SETUP.md` (zmienna `DEPRESS_SENSE_FCM_SERVICE_ACCOUNT`). Bez niej push jest wyłączony, reszta działa.
 Nowe zależności: `google-auth`, `requests`.
+
+### Uwierzytelnianie apek mobilnych — Faza 12 (2026-11-16)
+
+Moduł `auth.py` (middleware): każde żądanie do `/patients`, `/specialists`, `/caregivers`, `/push` musi mieć
+`Authorization: Bearer <token>`. Specjalista dostaje token przy logowaniu (tabela `sessions`, w bazie tylko hash,
+wygasa po 14 dniach bez użycia, unieważniany przy wylogowaniu, resecie hasła, wymuszeniu zmiany hasła, usunięciu konta).
+Pacjent i opiekun używają losowego sekretu urządzenia (tabela `device_credentials`, hash; pierwsze użycie „zajmuje”
+tożsamość). Specjalista widzi tylko swoich pacjentów, pacjent tylko siebie, opiekun tylko powiązanego pacjenta.
+Brak/zły token → 401, brak uprawnień → 403. `/docs` i `/openapi.json` wyłączone.
+Tryb przejściowy: `DEPRESS_SENSE_AUTH_ENFORCE=0` (nic nie odrzuca, tylko loguje) — na czas aktualizacji apek.
+Uwaga: stare wersje apek (bez tokenu) po włączeniu dostają 401 — trzeba je zaktualizować.
+
+### Pseudonimizacja (2026-11-16)
+
+- **Eksport badawczy**: `/admin/export/research.zip` (CSV: behavior, self_assessment, phq9, madrs + README) i osobno
+  `/admin/export/key.csv` (kod uczestnika ↔ ID/nazwa) — przyciski w `/admin` → „Pacjenci i opiekunowie”. Wymaga
+  zmiennej `DEPRESS_SENSE_PSEUDONYM_KEY` (losowy ciąg ≥16 znaków, tylko w Railway Variables, NIE w bazie). Kod
+  uczestnika = HMAC-SHA256(klucz, patient_id), stały między eksportami. Z paczki usunięte: imię/nazwa, ID pacjenta i
+  specjalisty (→ kody P-…/S-…), opiekunowie, urządzenia, IP, pole tekstowe `occasion`; daty → `day_index`.
+  **Nie zmieniaj ani nie zgub klucza** — bez niego nie odtworzysz kodów, a zmiana klucza zmienia wszystkie kody.
+- **Logi i urządzenia**: adres IP zapisywany z zamazanym ostatnim oktetem, ID pacjentów w ścieżkach skracane do 6
+  znaków (istniejące wpisy w tabeli `devices` są przemaskowane przy starcie).
+- To pseudonimizacja, nie anonimizacja — paczka i plik klucza nie mogą leżeć razem.
+
+
+## Faza 13 — poprawność pomiarów (aktualizacja 2026-11-26)
+
+- `POST /patients/{id}/data`: każda metryka opcjonalna (`null` = nie zmierzono, nie 0); nowe pola `sms_received`, `window_seconds`, `observed_at`, `diag`; walidacja zakresów (422 poza nimi).
+- Statystyki 24 h: minuty i liczniki = SUMA z doby, udziały % = średnia ważona długością okna (pola `*_avg` zachowane dla zgodności z apkami). Wykres dzienny czasu ekranu = suma za dzień.
+- Eksport badawczy zawiera `sms_received` i `window_seconds`.
+- `ZAPIS_DANYCH_I_MODELE.md` — jak dane są zbierane/zapisywane i jak zrobić z nich wejście do modeli anomalii (skrypty w zestawie `depress-sense-ml.zip`).
+
+## Faza 14 — kafelki wg własnej normy, rozmowy osobno, eksport SQL (2026-11-27)
+Opis: `ZAPIS_DANYCH_I_EKSPORT.md`. Nowe pola POST /behavior (calls_in/out + minuty, missed, rejected, category_shopping/system_minutes, app_variant), migracje automatyczne, `scale_version` ankiet, eksport `/admin/export/research.zip|.sqlite|.sql`.
+
+## Faza 15 — metoda % zmiany w ustawieniach specjalisty
+Pliki: `trend_methods.py` (rejestr metod), `custom_model.py` (miejsce na model), tabela `specialist_settings`, endpointy `GET/PUT /specialists/{id}/settings`, `GET/PUT /portal/api/settings`. Opis: `ZAPIS_DANYCH_I_EKSPORT.md` §4.
+
+## Faza 16 — diagnostyka danych, nowe pomiary, rytm dobowy, przegląd tygodniowy (2026-12-07)
+
+**Wysyłka i diagnostyka**
+- `POST /patients/{id}/data`: nowe pola `window_id` (unikalny ID okna → ponowna wysyłka zwraca `{"status":"duplicate"}`, bez zdublowania; unikalny indeks `(patient_id, window_id)`) i `app_version`.
+- `POST /patients/{id}/heartbeat` (rola P): `app_version` + `info` (JSON z flagami technicznymi: optymalizacja baterii, uprawnienia, rozmiar kolejki; bez treści). Tabela `patient_heartbeats`, kolumny `patients.app_version`, `patients.last_heartbeat`.
+- `data_health()` → werdykt `ok | opoznione | usluga_nie_zbiera | brak_sygnalu | brak_danych` (+ pokrycie dziś/7 dni, brakujące godziny z 24 h, podejrzane okna ekranu). W portalu: karta „Zdrowie danych”.
+
+**Nowe metryki (kolumny `behavior_data`, eksport badawczy je zawiera)**
+`steps`, `act_still_min`, `act_walking_min`, `act_running_min`, `act_vehicle_min`, `pressure_hpa`, `pressure_delta_hpa`, `accel_activity`, oraz kategorie `category_{messaging,entertainment,games,finance,health,navigation,browser,learning}_minutes`. Pochodne: `app_minutes` (suma kategorii = czas W aplikacjach) i `screen_no_app_minutes` (czas ekranu bez aplikacji).
+- Telefon wysyła tylko SUMY minut na kategorię (klasyfikacja lokalna po `ApplicationInfo.category` i liście znanych pakietów; nazwy aplikacji nie opuszczają telefonu).
+- Minuty chodu/biegu/bez ruchu to **szacunek z kadencji kroków** (30–119 kroków/min = chód, ≥120 = bieg), nie rozpoznawanie aktywności Google; `act_vehicle_min` pozostaje puste.
+- Kroki wymagają zgody ACTIVITY_RECOGNITION (Android 10+); brak zgody/czujnika = `null`, nie 0.
+
+**Nowe endpointy**
+- Portal (`/portal/api`): `/patients/{id}/series?days=` (sumy dobowe + pokrycie), `/patients/{id}/rhythm` (profil godzinowy 7 dni vs 28 dni wcześniej, mapa 14×24, środek aktywności liczony średnią kołową, okno nocnego spokoju, aktywność nocna 0–6), `/weekly` (7 dób + zmiana vs poprzedni tydzień). `/patients/{id}` zwraca dodatkowo `self_week` (samoocena dzień po dniu) i `data.health`.
+- Apki: `GET /patients/{id}/preview` (rola S i C): kafelki + szeregi dobowe, **bez rytmu dobowego i bez samooceny/kwestionariuszy** — podgląd opiekuna.
+
+**Zasada kafelków**: wartości całkowite; zmiana ≥ ±20% = „poza normą” (czerwony), mniejsza = „w normie” (zielony); brak normy = „zbiera się norma”. Kolory i strzałki tylko w panelu/apce specjalisty i podglądzie opiekuna; aplikacja pacjenta pokazuje wyłącznie wartości z dzisiaj i działa wyłącznie w jasnym motywie.
+
+**Endpointy dla aplikacji (Faza 17)**: `GET /patients/{id}/my-week` (rola P — własna samoocena z 7 dób), `GET /patients/{id}/rhythm` (rola S), `GET /patients/{id}/series?days=7..90` (role S i C). Aplikacja opiekuna obsługuje wielu podopiecznych (lista ID lokalnie); obie aplikacje (specjalisty, opiekuna) mają wybór motywu Jasny / Ciemny / Automatyczny.

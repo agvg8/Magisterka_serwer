@@ -149,6 +149,11 @@ _SID = r"/specialists/(?P<sid>[^/]+)"
 RULES = [
     ("POST", r"/patients/register", "Preg"),
     ("POST", _PID + r"/data", "P"),
+    ("POST", _PID + r"/heartbeat", "P"),
+    ("GET", _PID + r"/preview", "SC"),
+    ("GET", _PID + r"/my-week", "P"),
+    ("GET", _PID + r"/rhythm", "S"),      # rytm dobowy: tylko specjalista (opiekun go nie widzi)
+    ("GET", _PID + r"/series", "SC"),
     ("GET", _PID + r"/data", "PSC"),
     ("GET", _PID + r"/status", "P"),
     ("POST", _PID + r"/status/[^/]+/ack", "P"),
