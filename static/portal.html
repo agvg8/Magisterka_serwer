@@ -553,10 +553,11 @@ function tile(d, [label, key, unit, durKey]) {
   let trend;
   if (pct === null || pct === undefined) trend = `<span class="trend na">zbiera się norma</span>`;
   else trend = pctChip(pct);
+  const has = today !== null && today !== undefined;
   const sub = [durKey && d[durKey + "_avg"] != null ? "śr. rozmowa " + num(d[durKey + "_avg"]) + " min" : null,
-               today === null || today === undefined ? null : "dziś: " + int(today)].filter(Boolean).join(" · ");
-  return `<div class="tile"><div class="t-lbl">${esc(label)}</div>
-    <div class="t-val">${avg === null || avg === undefined ? "<small>brak danych</small>" : int(avg) + "<small> " + esc(unit) + "</small>"}</div>
+               avg === null || avg === undefined ? null : "typowa doba: " + int(avg) + " " + unit].filter(Boolean).join(" · ");
+  return `<div class="tile"><div class="t-lbl">${esc(label)} · dziś</div>
+    <div class="t-val">${has ? int(today) + "<small> " + esc(unit.replace("/dobę", "")) + "</small>" : "<small>brak danych dziś</small>"}</div>
     ${sub ? `<div class="t-sub">${sub}</div>` : ""}${trend}</div>`;
 }
 
@@ -629,16 +630,16 @@ async function renderPatient(id) {
     </div>
 
     <div class="section-title"><h2>Model i rytm</h2></div>
-    <div class="grid three">
+    <div class="grid two">
       <div class="card"><h2>Model wykrywania zmian</h2><div class="hint">Porównanie wyłącznie z własną historią pacjenta.</div>
         <span class="chip ${cdClass}">${esc(cdText)}</span>
         <div class="kv" style="margin-top:12px"><span class="muted">Opiekunowie</span><span>${det.caregivers.current}/${det.caregivers.slots}</span></div>
         <div class="kv"><span class="muted">Ostatnia podjęta akcja</span><span>${d.last_action_at ? fmtDateTime(d.last_action_at) : "—"}</span></div></div>
-      <div class="card" style="grid-column: span 2"><div class="section-title" style="margin:0 0 4px"><h2>Rytm dobowy</h2><a href="#/rytm/${q}" class="btn secondary small" style="text-decoration:none">Więcej informacji →</a></div>
+      ${healthCard(d.health, id)}
+      <div class="card" style="grid-column: 1 / -1"><div class="section-title" style="margin:0 0 4px"><h2>Rytm dobowy</h2><a href="#/rytm/${q}" class="btn secondary small" style="text-decoration:none">Więcej informacji →</a></div>
         <div class="hint">Aktywność telefonu wg godziny doby: ostatnie 7 dni vs norma z 28 dni wcześniej.</div>
         ${rh.enough_data ? `<div class="hl-row" style="margin-bottom:6px"><span class="chip ${rh.profile_shifted ? "warn" : "ok"}">${rh.profile_shifted ? "profil przesunięty" : "profil w normie"}${rh.profile_deviation_pct != null ? " · odchylenie " + int(rh.profile_deviation_pct) + "%" : ""}</span><span class="muted">przesunięcie środka aktywności: <b>${shift}</b></span></div>
         <div class="chart-box short"><canvas id="c-rhythm-mini"></canvas></div>` : '<div class="muted">Zbiera się profil — potrzeba kilku dni danych w obu okresach.</div>'}</div>
-      ${healthCard(d.health, id)}
     </div>
 
     <div class="card" style="margin-top:16px"><h2>Historia PHQ-9 i MADRS</h2><div class="hint">Ostatnie wpisy.</div>
@@ -736,7 +737,8 @@ async function renderRhythm(id) {
   const q = encodeURIComponent(id);
   const [rh, det] = await Promise.all([api("/patients/" + q + "/rhythm"), api("/patients/" + q)]);
   const k = rh.kpis, name = det.data.name || "Pacjent " + id.slice(0, 8);
-  const mx = Math.max(0.01, ...rh.heat.flatMap(r => r.v.filter(v => v !== null)));
+  // nasilenie koloru = godzina względem ŚREDNIEJ TEGO DNIA (z godzin z aktywnością); zero (brak użycia, np. sen) = bez koloru
+  const rowMean = (r) => { const p = r.v.filter(v => v !== null && v > 0); return p.length ? p.reduce((x, y) => x + y, 0) / p.length : 0; };
   const hex = (c) => c;
   $("#content").innerHTML = `
     <button class="back" id="back">← ${esc(name)}</button>
@@ -750,10 +752,11 @@ async function renderRhythm(id) {
       <div><div class="l">Okno nocnego spokoju</div><div class="v" style="font-size:16px">${quietFmt(k.quiet.recent)}</div><div class="muted" style="font-size:11.5px">norma ${quietFmt(k.quiet.base)}</div></div>
     </div>
     <div class="card" style="margin-bottom:16px"><h2>Profil dobowy: ostatnie 7 dni vs norma</h2><div class="hint">Przerwa = godzina bez wystarczającego pokrycia pomiarem (brak danych, nie zero).</div><div class="chart-box tall"><canvas id="c-rhythm"></canvas></div></div>
-    <div class="card" style="margin-bottom:16px"><h2>Mapa aktywności — ostatnie 14 dni</h2><div class="hint">Ciemniej = więcej odblokowań na godzinę. Puste pole = brak danych.</div>
+    <div class="card" style="margin-bottom:16px"><h2>Mapa aktywności — ostatnie 14 dni</h2><div class="hint">Ciemniejszy kolor = godzina intensywniejsza niż średnia tego dnia (peak korzystania z telefonu). Bez koloru = telefon nieużywany (np. sen); półprzezroczyste = brak pomiaru.</div>
       <div class="heat"><div></div>${Array.from({ length: 24 }, (_, h) => `<div class="hh">${h}</div>`).join("")}
-      ${rh.heat.map(r => `<div class="lab" style="white-space:nowrap">${shortDay(r.d)} ${dow(r.d)}</div>${r.v.map((v, h) => v === null ? `<div class="hc" title="${shortDay(r.d)} ${h}:00 — brak danych" style="opacity:.35"></div>`
-        : `<div class="hc" title="${shortDay(r.d)} ${h}:00 — ${v} odbl./godz." style="background:color-mix(in srgb, var(--heat1) ${Math.round(8 + 92 * v / mx)}%, var(--heat0))"></div>`).join("")}`).join("")}</div></div>
+      ${rh.heat.map(r => { const m = rowMean(r); return `<div class="lab" style="white-space:nowrap">${shortDay(r.d)} ${dow(r.d)}</div>${r.v.map((v, h) => v === null ? `<div class="hc" title="${shortDay(r.d)} ${h}:00 — brak pomiaru" style="opacity:.35"></div>`
+        : v <= 0 ? `<div class="hc" title="${shortDay(r.d)} ${h}:00 — bez używania telefonu"></div>`
+        : `<div class="hc" title="${shortDay(r.d)} ${h}:00 — ok. ${Math.round(v)} odblokowań w tej godzinie (${Math.round(v / m * 100)}% średniej dnia)" style="background:color-mix(in srgb, var(--heat1) ${Math.round(Math.min(100, 20 + 80 * (v / m) / 2))}%, var(--heat0))"></div>`).join("")}`; }).join("")}</div></div>
     <div class="card"><h2>Co się zmieniło</h2><div class="hint">Ostatnie 7 dni względem normy tego pacjenta.</div>
       <table class="mini-table"><thead><tr><th>Wskaźnik</th><th>Norma</th><th>Ostatnie 7 dni</th></tr></thead><tbody>
         <tr><td>Środek aktywności</td><td>${k.centre.base || "—"}</td><td>${k.centre.recent || "—"}</td></tr>
