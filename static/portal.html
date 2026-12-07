@@ -367,7 +367,7 @@ $("#logout-btn").addEventListener("click", async () => { try { await api("/logou
 
 function afterAuth() {
   if (me.must_change_password) { showView("password"); return; }
-  $("#who").textContent = "Zalogowano: " + me.specialist_id;
+  $("#who").textContent = "Zalogowano: " + me.specialist_id + " · wersja portalu 2026-12-07 02:10";
   showView("app");
   startPolling();
   if (!location.hash) location.hash = "#/przeglad"; else route();
