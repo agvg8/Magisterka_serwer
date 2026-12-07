@@ -115,7 +115,9 @@
   .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .tile { background: var(--card); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; align-items: flex-start; min-height: 150px; }
   .tile .trend { margin-top: auto; }
-  .tile .t-sub { min-height: 32px; }
+  .tile .t-sub { min-height: 36px; white-space: nowrap; }
+  .tile .t-val { min-height: 36px; }
+  .tiles { align-items: stretch; }
   .tile .t-lbl { color: var(--muted); font-size: 12px; font-weight: 700; min-height: 32px; }
   .tile .t-val { font-size: 26px; font-weight: 800; margin-top: 2px; }
   .tile .t-val small { font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -333,15 +335,20 @@ window.addEventListener("hashchange", () => { if (me && !me.must_change_password
 $("#nav").addEventListener("click", e => { const b = e.target.closest("[data-route]"); if (b) location.hash = "#/" + b.dataset.route; });
 $("#theme-btn").addEventListener("click", () => setTheme(currentTheme() === "dark" ? "light" : "dark"));
 
+function mutePatient(id, on) { const m = getMute(); const l = (m.pats || []).filter(x => x !== id); if (on) l.push(id); m.pats = l; setMute(m); }
 function getMute() { try { return JSON.parse(localStorage.getItem("ds_mute") || "{}"); } catch (e) { return {}; } }
 function setMute(m) { try { localStorage.setItem("ds_mute", JSON.stringify(m)); } catch (e) {} }
 async function loadOverview() {
   overviewCache = await api("/overview");
   const s = overviewCache.summary;
   // wyłączone w Ustawieniach alerty (zmiana zachowania / brak kontaktu) znikają z paneli, listy i licznika; alerty bezpieczeństwa zostają zawsze
-  const mu = getMute();
-  if (mu.change) { overviewCache.patients.forEach(p => { p.change_flagged = false; p.flag = false; }); s.change_alerts = 0; }
-  if (mu.gone) { overviewCache.patients.forEach(p => { p.disappeared = false; }); s.disappeared = 0; }
+  const mu = getMute(), pm = mu.pats || [];
+  overviewCache.patients.forEach(p => {
+    if (mu.change || pm.includes(p.id)) { p.change_flagged = false; p.flag = false; }
+    if (mu.gone || pm.includes(p.id)) p.disappeared = false;
+  });
+  s.change_alerts = overviewCache.patients.filter(p => p.change_flagged).length;
+  s.disappeared = overviewCache.patients.filter(p => p.disappeared).length;
   const n = s.safety_alerts + s.change_alerts + s.disappeared;
   $("#alert-badge").innerHTML = n ? '<span class="nav-badge' + (s.safety_alerts ? "" : " soft") + '">' + n + "</span>" : "";
   return overviewCache;
@@ -367,7 +374,7 @@ $("#logout-btn").addEventListener("click", async () => { try { await api("/logou
 
 function afterAuth() {
   if (me.must_change_password) { showView("password"); return; }
-  $("#who").textContent = "Zalogowano: " + me.specialist_id + " · wersja portalu 2026-12-07 02:10";
+  $("#who").textContent = "Zalogowano: " + me.specialist_id + " · wersja portalu 2026-12-07 02:25";
   showView("app");
   startPolling();
   if (!location.hash) location.hash = "#/przeglad"; else route();
@@ -516,9 +523,10 @@ async function renderAlerts() {
   const ov = await loadOverview();
   const safety = ov.patients.filter(p => p.safety_alert);
   const changes = ov.patients.filter(p => p.change_flagged || p.disappeared);
-  const row = (p, text) => `<div class="kv" style="padding:12px 0;border-top:1px solid var(--border);align-items:center">
+  const row = (p, text, canMute) => `<div class="kv" style="padding:12px 0;border-top:1px solid var(--border);align-items:center">
       <span><b>${esc(p.name || p.id.slice(0, 8))}</b><div class="muted">${text}</div></span>
-      <button class="btn secondary small" data-open="${esc(p.id)}">Otwórz pacjenta</button></div>`;
+      <span>${canMute ? `<button class="btn secondary small" data-mute="${esc(p.id)}" title="Ukryj alerty zmiany/braku kontaktu tego pacjenta">Wycisz</button> ` : ""}
+      <button class="btn secondary small" data-open="${esc(p.id)}">Otwórz pacjenta</button></span></div>`;
   $("#content").innerHTML = `
     <div class="page-head"><div><h1>Alerty</h1><div class="sub">Co wymaga Twojej oceny</div></div></div>
     <div class="card" style="margin-bottom:16px"><h2>Alerty bezpieczeństwa (PHQ-9, pytanie 9)</h2>
@@ -526,8 +534,12 @@ async function renderAlerts() {
       ${safety.length ? safety.map(p => row(p, "Zgłoszono " + fmtDateTime(p.safety_alert.since))).join("") : '<div class="muted">Brak nieocenionych alertów.</div>'}</div>
     <div class="card"><h2>Zmiana zachowania i brak kontaktu</h2>
       <div class="hint">Model porównuje każdego pacjenta wyłącznie z jego własną historią. To monitoring danych, nie ocena kliniczna.</div>
-      ${changes.length ? changes.map(p => row(p, [p.change_flagged ? "trwała zmiana od " + fmtDate(p.change_since) : "", p.disappeared ? "ostatnia synchronizacja: " + hoursText(p.hours_since_last_sync) : ""].filter(Boolean).join(" · "))).join("") : '<div class="muted">Brak wykrytych zmian.</div>'}</div>`;
-  $("#content").onclick = e => { const b = e.target.closest("[data-open]"); if (b) location.hash = "#/pacjent/" + encodeURIComponent(b.dataset.open); };
+      ${changes.length ? changes.map(p => row(p, [p.change_flagged ? "trwała zmiana od " + fmtDate(p.change_since) : "", p.disappeared ? "ostatnia synchronizacja: " + hoursText(p.hours_since_last_sync) : ""].filter(Boolean).join(" · "), true)).join("") : '<div class="muted">Brak wykrytych zmian.</div>'}</div>`;
+  $("#content").onclick = e => {
+    const m = e.target.closest("[data-mute]");
+    if (m) { mutePatient(m.dataset.mute, true); toast("Wyciszono. Przywrócisz w Ustawieniach konta."); route(); return; }
+    const b = e.target.closest("[data-open]"); if (b) location.hash = "#/pacjent/" + encodeURIComponent(b.dataset.open);
+  };
 }
 
 // ================= SZCZEGÓŁY PACJENTA =================
@@ -563,10 +575,10 @@ function tile(d, [label, key, unit, durKey]) {
   else trend = pctChip(pct);
   const has = today !== null && today !== undefined;
   const sub = [durKey && d[durKey + "_avg"] != null ? "śr. rozmowa " + num(d[durKey + "_avg"]) + " min" : null,
-               avg === null || avg === undefined ? null : "typowa doba: " + int(avg) + " " + unit].filter(Boolean).join(" · ");
-  return `<div class="tile"><div class="t-lbl">${esc(label)} · dziś</div>
+               avg === null || avg === undefined ? null : "typowa doba: " + int(avg) + " " + unit].filter(Boolean).map(x => `<div>${x}</div>`).join("");
+  return `<div class="tile"><div class="t-lbl">${esc(label)}</div>
     <div class="t-val">${has ? int(today) + "<small> " + esc(unit.replace("/dobę", "")) + "</small>" : "<small>brak danych dziś</small>"}</div>
-    ${sub ? `<div class="t-sub">${sub}</div>` : ""}${trend}</div>`;
+    <div class="t-sub">${sub}</div>${trend}</div>`;
 }
 
 const VERDICTS = { ok: ["ok", "Dane dochodzą"], opoznione: ["warn", "Dane opóźnione"], usluga_nie_zbiera: ["warn", "Telefon żyje, ale nie przysyła pomiarów"],
@@ -620,10 +632,11 @@ async function renderPatient(id) {
         <button class="btn danger small" id="a-review" data-entry="${det.safety_alert.entry_id}">Oznacz jako ocenione</button></div>` : ""}
     ${det.flag ? `<div class="banner warn"><div><b>Pacjent oznaczony do uwagi</b>Po podjęciu działań zdejmij oznaczenie — data zostanie zapisana.</div>
         <button class="btn secondary small" id="a-clear">Podjęto działania</button></div>` : ""}
-    ${ch && ch.disappeared ? `<div class="banner warn"><div><b>Brak kontaktu z pacjentem</b>Ostatnia synchronizacja: ${hoursText(ch.hours_since_last_sync)}.</div></div>` : ""}
+    ${ch && ch.disappeared && !getMute().gone && !(getMute().pats || []).includes(id) ? `<div class="banner warn"><div><b>Brak kontaktu z pacjentem</b>Ostatnia synchronizacja: ${hoursText(ch.hours_since_last_sync)}.</div>
+        <button class="btn secondary small" id="a-mute">Wycisz alerty tego pacjenta</button></div>` : ""}
 
     <div class="card blue" style="margin-bottom:16px">
-      <div class="section-title" style="margin-top:0"><h2>Zachowanie pacjenta</h2><span class="muted" style="font-size:12px">typowa doba z 7 dni · zmiana vs własna norma (${esc(methodName)}) · ±20% = poza normą · „dziś” od północy${d.stats_computed_at ? " · liczone " + fmtDateTime(d.stats_computed_at) : ""}</span></div>
+      <div class="section-title" style="margin-top:0"><h2>Zachowanie pacjenta</h2><span class="muted" style="font-size:12px">typowa doba z 7 dni · zmiana vs własna norma (${esc(methodName)}) · ±20% = poza normą · duża liczba = „dziś” od północy${d.stats_computed_at ? " · liczone " + fmtDateTime(d.stats_computed_at) : ""}</span></div>
       ${SEGMENTS.map(([title, defs]) => { const t = defs.map(x => tile(d, x)).join(""); return t ? `<div class="seg"><h3>${title}</h3><div class="grid tiles">${t}</div></div>` : ""; }).join("")}
     </div>
 
@@ -685,6 +698,7 @@ async function renderPatient(id) {
     if (!confirm("Potwierdzasz, że dokonano oceny klinicznej po tym wyniku?")) return;
     try { await api("/patients/" + q + "/phq9/" + e.target.dataset.entry + "/review", "POST", {}); toast("Oznaczono jako ocenione."); route(); } catch (x) { toast(x.message); }
   };
+  if ($("#a-mute")) $("#a-mute").onclick = () => { mutePatient(id, true); toast("Wyciszono. Przywrócisz w Ustawieniach konta."); loadOverview().catch(() => {}); route(); };
   if ($("#a-clear")) $("#a-clear").onclick = async () => {
     if (!confirm("Czy wobec tego pacjenta podjęto już wymagane działania?")) return;
     try { await api("/patients/" + q + "/clear-flag", "POST", {}); toast("Zapisano."); route(); } catch (x) { toast(x.message); }
@@ -883,7 +897,8 @@ async function renderSettings() {
     <div class="card" style="max-width:640px;margin-bottom:16px"><h2>Alerty</h2>
       <div class="hint">Możesz wyłączyć alerty o zmianie zachowania i braku kontaktu (ukrywane w tej przeglądarce). Alerty bezpieczeństwa PHQ-9 zostają zawsze włączone.</div>
       <label class="kv" style="padding:8px 0"><span>Pokazuj alerty: zmiana zachowania</span><input type="checkbox" id="m-change" ${getMute().change ? "" : "checked"}></label>
-      <label class="kv" style="padding:8px 0"><span>Pokazuj alerty: brak kontaktu &gt;48 h</span><input type="checkbox" id="m-gone" ${getMute().gone ? "" : "checked"}></label></div>
+      <label class="kv" style="padding:8px 0"><span>Pokazuj alerty: brak kontaktu &gt;48 h</span><input type="checkbox" id="m-gone" ${getMute().gone ? "" : "checked"}></label>
+      ${(getMute().pats || []).length ? `<div class="hint" style="margin-top:10px">Wyciszeni pacjenci:</div>` + (getMute().pats || []).map(i => `<div class="kv" style="padding:6px 0"><span class="muted">${esc(i.slice(0, 18))}…</span><button class="btn secondary small" data-unmute="${esc(i)}">Przywróć</button></div>`).join("") : ""}</div>
     <div class="card" style="max-width:640px"><label class="field">Metoda<select id="s-method" class="input">${opts}</select></label>
     <div id="s-desc" class="muted" style="margin:-6px 0 14px"></div><div id="s-params"></div>
     <button class="btn" id="s-save">Zapisz</button></div>`;
@@ -899,7 +914,8 @@ async function renderSettings() {
     }).join("");
   };
   $("#s-method").onchange = draw; draw();
-  const saveMute = () => { setMute({ change: !$("#m-change").checked, gone: !$("#m-gone").checked }); toast("Zapisano."); loadOverview().catch(() => {}); };
+  const saveMute = () => { setMute({ ...getMute(), change: !$("#m-change").checked, gone: !$("#m-gone").checked }); toast("Zapisano."); loadOverview().catch(() => {}); };
+  document.querySelectorAll("[data-unmute]").forEach(b => b.onclick = () => { mutePatient(b.dataset.unmute, false); toast("Przywrócono."); loadOverview().catch(() => {}); renderSettings(); });
   $("#m-change").onchange = saveMute; $("#m-gone").onchange = saveMute;
   $("#s-save").onclick = async () => {
     const params = {}; document.querySelectorAll("#s-params [data-p]").forEach(e => params[e.dataset.p] = e.value);
