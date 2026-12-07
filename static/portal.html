@@ -113,8 +113,10 @@
   .banner b { display: block; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-  .tile { background: var(--card); border-radius: 16px; padding: 14px 16px; }
-  .tile .t-lbl { color: var(--muted); font-size: 12px; font-weight: 700; min-height: 30px; }
+  .tile { background: var(--card); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; align-items: flex-start; min-height: 150px; }
+  .tile .trend { margin-top: auto; }
+  .tile .t-sub { min-height: 32px; }
+  .tile .t-lbl { color: var(--muted); font-size: 12px; font-weight: 700; min-height: 32px; }
   .tile .t-val { font-size: 26px; font-weight: 800; margin-top: 2px; }
   .tile .t-val small { font-size: 12px; font-weight: 600; color: var(--muted); }
   .tile .t-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -331,9 +333,15 @@ window.addEventListener("hashchange", () => { if (me && !me.must_change_password
 $("#nav").addEventListener("click", e => { const b = e.target.closest("[data-route]"); if (b) location.hash = "#/" + b.dataset.route; });
 $("#theme-btn").addEventListener("click", () => setTheme(currentTheme() === "dark" ? "light" : "dark"));
 
+function getMute() { try { return JSON.parse(localStorage.getItem("ds_mute") || "{}"); } catch (e) { return {}; } }
+function setMute(m) { try { localStorage.setItem("ds_mute", JSON.stringify(m)); } catch (e) {} }
 async function loadOverview() {
   overviewCache = await api("/overview");
   const s = overviewCache.summary;
+  // wyłączone w Ustawieniach alerty (zmiana zachowania / brak kontaktu) znikają z paneli, listy i licznika; alerty bezpieczeństwa zostają zawsze
+  const mu = getMute();
+  if (mu.change) { overviewCache.patients.forEach(p => { p.change_flagged = false; p.flag = false; }); s.change_alerts = 0; }
+  if (mu.gone) { overviewCache.patients.forEach(p => { p.disappeared = false; }); s.disappeared = 0; }
   const n = s.safety_alerts + s.change_alerts + s.disappeared;
   $("#alert-badge").innerHTML = n ? '<span class="nav-badge' + (s.safety_alerts ? "" : " soft") + '">' + n + "</span>" : "";
   return overviewCache;
@@ -636,10 +644,6 @@ async function renderPatient(id) {
         <div class="kv" style="margin-top:12px"><span class="muted">Opiekunowie</span><span>${det.caregivers.current}/${det.caregivers.slots}</span></div>
         <div class="kv"><span class="muted">Ostatnia podjęta akcja</span><span>${d.last_action_at ? fmtDateTime(d.last_action_at) : "—"}</span></div></div>
       ${healthCard(d.health, id)}
-      <div class="card" style="grid-column: 1 / -1"><div class="section-title" style="margin:0 0 4px"><h2>Rytm dobowy</h2><a href="#/rytm/${q}" class="btn secondary small" style="text-decoration:none">Więcej informacji →</a></div>
-        <div class="hint">Aktywność telefonu wg godziny doby: ostatnie 7 dni vs norma z 28 dni wcześniej.</div>
-        ${rh.enough_data ? `<div class="hl-row" style="margin-bottom:6px"><span class="chip ${rh.profile_shifted ? "warn" : "ok"}">${rh.profile_shifted ? "profil przesunięty" : "profil w normie"}${rh.profile_deviation_pct != null ? " · odchylenie " + int(rh.profile_deviation_pct) + "%" : ""}</span><span class="muted">przesunięcie środka aktywności: <b>${shift}</b></span></div>
-        <div class="chart-box short"><canvas id="c-rhythm-mini"></canvas></div>` : '<div class="muted">Zbiera się profil — potrzeba kilku dni danych w obu okresach.</div>'}</div>
     </div>
 
     <div class="card" style="margin-top:16px"><h2>Historia PHQ-9 i MADRS</h2><div class="hint">Ostatnie wpisy.</div>
@@ -656,6 +660,9 @@ async function renderPatient(id) {
     <div class="card" style="margin-bottom:16px"><h2>Dane cyfrowe a kwestionariusze</h2>
       <div class="hint">Czas ekranu jako % własnego maksimum z okresu, nastrój ×10, wyniki PHQ-9 i MADRS jako punkty (% skali). Przerwa w linii = brak danych, nie zero.</div>
       <div class="chart-box tall"><canvas id="c-overlay"></canvas></div></div>
+    <div class="card" style="margin-bottom:16px"><div class="section-title" style="margin:0 0 4px"><h2>Rytm dobowy ${rh.enough_data ? `<span class="chip ${rh.profile_shifted ? "danger" : "ok"}" style="margin-left:8px">${rh.profile_shifted ? "przesunięty" : "w normie"}${rh.profile_deviation_pct != null ? " · " + int(rh.profile_deviation_pct) + "% odchylenia" : ""}</span>` : ""}</h2><a href="#/rytm/${q}" class="btn secondary small" style="text-decoration:none">Szczegóły ›</a></div>
+      <div class="hint">Norma (28 dni wcześniej) vs ostatnie 7 dni · średnia liczba odblokowań na godzinę${rh.enough_data && shift ? " · przesunięcie środka aktywności: <b>" + shift + "</b>" : ""}</div>
+      ${rh.enough_data ? '<div class="chart-box"><canvas id="c-rhythm-mini"></canvas></div>' : '<div class="muted">Zbiera się profil — potrzeba kilku dni danych w obu okresach.</div>'}</div>
     <div class="grid two">
       <div class="card"><h2>Połączenia</h2><div class="hint">Dziennie: przychodzące, wychodzące, nieodebrane.</div><div class="chart-box"><canvas id="c-calls"></canvas></div></div>
       <div class="card"><h2>SMS</h2><div class="hint">Dziennie: wysłane i odebrane.</div><div class="chart-box"><canvas id="c-sms"></canvas></div></div>
@@ -724,10 +731,19 @@ async function renderPatient(id) {
 // ================= RYTM DOBOWY =================
 function rhythmChart(canvasId, rh, mini) {
   const hrs = Array.from({ length: 24 }, (_, h) => h + ":00");
+  if (mini) {
+    drawChart(canvasId, { type: "bar", data: { labels: hrs.map(h => h.replace(":00", "")), datasets: [
+      { label: "Norma (28 dni wcześniej)", data: rh.base, backgroundColor: PAL[6] + "88", borderRadius: 3 },
+      { label: "Ostatnie 7 dni", data: rh.recent, backgroundColor: PAL[0], borderRadius: 3 }] },
+      options: { plugins: { tooltip: { callbacks: { label: c => c.raw == null ? c.dataset.label + ": brak danych" : c.dataset.label + ": " + (c.raw > 0 && c.raw < 1 ? "<1" : Math.round(c.raw)) + " odblokowań/godz." } } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
+    return;
+  }
   drawChart(canvasId, { type: "line", data: { labels: hrs, datasets: [
     line("Norma (28 dni wcześniej)", rh.base, PAL[6], { borderDash: [5, 4], pointRadius: 0, fill: false }),
     line("Ostatnie 7 dni", rh.recent, PAL[0], { fill: true, pointRadius: mini ? 0 : 2 })] },
-    options: { scales: { y: { beginAtZero: true, title: { display: !mini, text: "odblokowania / godz." } }, x: { ticks: { maxTicksLimit: mini ? 8 : 24 } } } } });
+    options: { plugins: { tooltip: { callbacks: { label: c => c.raw == null ? c.dataset.label + ": brak danych" : c.dataset.label + ": " + (c.raw > 0 && c.raw < 1 ? "<1" : Math.round(c.raw)) + " odblokowań/godz." } } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: !mini, text: "odblokowania / godz." } }, x: { ticks: { maxTicksLimit: mini ? 8 : 24 } } } } });
 }
 function hhFmt(h) { return h === null || h === undefined ? "—" : h + ":00"; }
 function quietFmt(q) { return q ? q.start + ":00 – " + q.end + ":00 (" + q.hours + " h)" : "—"; }
@@ -864,6 +880,10 @@ async function renderSettings() {
   const opts = st.methods.map(m => `<option value="${esc(m.id)}"${m.id === st.trend_method ? " selected" : ""}>${esc(m.name)}</option>`).join("");
   $("#content").innerHTML = `<div class="page-head"><div><h1>Ustawienia konta</h1>
     <div class="sub">Jak liczyć zmianę % (strzałkę) na kafelkach zachowania pacjentów.</div></div></div>
+    <div class="card" style="max-width:640px;margin-bottom:16px"><h2>Alerty</h2>
+      <div class="hint">Możesz wyłączyć alerty o zmianie zachowania i braku kontaktu (ukrywane w tej przeglądarce). Alerty bezpieczeństwa PHQ-9 zostają zawsze włączone.</div>
+      <label class="kv" style="padding:8px 0"><span>Pokazuj alerty: zmiana zachowania</span><input type="checkbox" id="m-change" ${getMute().change ? "" : "checked"}></label>
+      <label class="kv" style="padding:8px 0"><span>Pokazuj alerty: brak kontaktu &gt;48 h</span><input type="checkbox" id="m-gone" ${getMute().gone ? "" : "checked"}></label></div>
     <div class="card" style="max-width:640px"><label class="field">Metoda<select id="s-method" class="input">${opts}</select></label>
     <div id="s-desc" class="muted" style="margin:-6px 0 14px"></div><div id="s-params"></div>
     <button class="btn" id="s-save">Zapisz</button></div>`;
@@ -879,6 +899,8 @@ async function renderSettings() {
     }).join("");
   };
   $("#s-method").onchange = draw; draw();
+  const saveMute = () => { setMute({ change: !$("#m-change").checked, gone: !$("#m-gone").checked }); toast("Zapisano."); loadOverview().catch(() => {}); };
+  $("#m-change").onchange = saveMute; $("#m-gone").onchange = saveMute;
   $("#s-save").onclick = async () => {
     const params = {}; document.querySelectorAll("#s-params [data-p]").forEach(e => params[e.dataset.p] = e.value);
     try { await api("/settings", "PUT", { trend_method: $("#s-method").value, trend_params: params }); toast("Zapisano."); }
